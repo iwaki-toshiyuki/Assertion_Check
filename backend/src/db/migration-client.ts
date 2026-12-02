@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { Pool } from "pg";
 import { getDbCredentials } from "./secrets.js";
+import { getProductionDbSsl } from "./production-ssl.js";
 
 // マイグレーション専用のDB接続を作成する
 export async function createMigrationPool(): Promise<Pool> {
@@ -18,12 +18,6 @@ export async function createMigrationPool(): Promise<Pool> {
     throw new Error("DB_PORTが不正です");
   }
 
-  // RDSのCA証明書を読み込む
-  const ca = readFileSync(
-    "/var/task/certs/ap-northeast-1-bundle.pem",
-    "utf8"
-  );
-
   return new Pool({
     host,
     port,
@@ -31,11 +25,7 @@ export async function createMigrationPool(): Promise<Pool> {
     user: username,
     password,
 
-    // SSL/TLSで暗号化し、RDSのサーバー証明書を検証する
-    ssl: {
-      ca,
-      rejectUnauthorized: true,
-    },
+    ssl: getProductionDbSsl(),
 
     // マイグレーションは単独実行するため、接続数を最小限にする
     max: 1,
