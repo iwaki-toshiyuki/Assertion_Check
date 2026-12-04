@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { env } from "@/lib/env";
-import { AnalysisForm } from "@/components/analysis/AnalysisForm";
+import { AnalysisForm, analysisTextLimit, formatSituation, type SituationDetails } from "@/components/analysis/AnalysisForm";
 import AssertionGuideLink from "@/components/assertion/AssertionGuideLink";
 import { fetchAuthSession } from "aws-amplify/auth";
 import type { AnalysisResponse } from "@/types/analysis";
@@ -15,7 +15,12 @@ export default function NewAnalysisPage() {
   const router = useRouter();
 
    // 入力内容を画面上で管理し、文字数表示や後続のAPI送信に利用する。
-  const [situation, setSituation] = useState("");
+  const [situationDetails, setSituationDetails] = useState<SituationDetails>({
+    person: "",
+    theirContext: "",
+    myContext: "",
+    event: "",
+  });
   const [response, setResponse] = useState("");
 
   // APIへの分析リクエスト中かどうかを管理する。
@@ -85,12 +90,17 @@ export default function NewAnalysisPage() {
     };
   }, []);
 
-  // 両方の入力欄が空白以外で入力され、かつ本日の分析可能回数が残っている場合のみ分析を許可する。
+  // 既存の分析APIに送る形式と同じ文字列で上限を判定する。
+  const situation = formatSituation(situationDetails);
   const canAnalyze =
-  situation.trim().length > 0 &&
-  response.trim().length > 0 &&
-  remainingCount !== null &&
-  remainingCount > 0;
+    situationDetails.person.trim().length > 0 &&
+    situationDetails.myContext.trim().length > 0 &&
+    situationDetails.event.trim().length > 0 &&
+    response.trim().length > 0 &&
+    situation.length <= analysisTextLimit &&
+    response.length <= analysisTextLimit &&
+    remainingCount !== null &&
+    remainingCount > 0;
 
   // 分析ボタン押下時の処理。
   // 入力内容を分析APIへ送信し、アサーション分析を実行する。
@@ -194,14 +204,17 @@ export default function NewAnalysisPage() {
 
           {/* 入力フォームに必要な状態とイベント処理を子コンポーネントへ渡す。 */}
           <AnalysisForm
-            situation={situation}
+            situationDetails={situationDetails}
+            situationLength={situation.length}
             response={response}
             isLoading={isLoading}
             errorMessage={errorMessage}
             canAnalyze={canAnalyze}
             remainingCount={remainingCount}
             dailyLimit={dailyLimit}
-            onSituationChange={setSituation}
+            onSituationChange={(field, value) =>
+              setSituationDetails((details) => ({ ...details, [field]: value }))
+            }
             onResponseChange={setResponse}
             onAnalyze={handleAnalyze}
           />
