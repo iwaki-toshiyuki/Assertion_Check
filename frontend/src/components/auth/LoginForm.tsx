@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { signInWithRedirect } from "aws-amplify/auth";
+import { googleLoginEnabled } from "@/lib/amplify";
 import { useRouter } from "next/navigation";
 import { loginUser } from "@/lib/auth/login";
 import { syncDbUser } from "@/lib/api/users";
@@ -152,6 +154,22 @@ export default function LoginForm() {
     }
   };
 
+  async function handleGoogleLogin() {
+    if (isSubmittingRef.current || authStatus !== "signedOut") return;
+
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    setError("");
+
+    try {
+      await signInWithRedirect({ provider: "Google" });
+    } catch {
+      setError("Googleログインを開始できませんでした。もう一度お試しください。");
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
   // 初回の認証状態確認中
   if (authStatus === "checking") {
     return <p className="text-gray-800">ログイン状態を確認しています...</p>;
@@ -243,6 +261,17 @@ export default function LoginForm() {
       >
         {isSubmitting ? "ログイン中..." : "ログイン"}
       </button>
+
+      {googleLoginEnabled && (
+        <button
+          type="button"
+          onClick={handleGoogleLogin}
+          disabled={isSubmitting}
+          className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 font-semibold text-gray-900 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Googleでログイン
+        </button>
+      )}
     </form>
   );
 }
