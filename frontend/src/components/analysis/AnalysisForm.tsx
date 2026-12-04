@@ -48,20 +48,15 @@ export function AnalysisForm({
             困った場面
           </label>
 
-          <p id="situation-help" className="mb-2 text-sm text-gray-700">
-            誰と、どんなやりとりがあり、何に困ったかを書いてください。
-            <span className="mt-1 block">例：締め切りが近い仕事を抱えているとき、上司から今日中に別の資料を作るよう頼まれた。</span>
-          </p>
-
           <textarea
             id="situation"
             name="situation"
-            aria-describedby="situation-help"
             rows={6}
             maxLength={500}
             value={situation}
             onChange={(event) => onSituationChange(event.target.value)}
-            className="w-full resize-none rounded-lg border border-gray-300 p-3 text-base text-gray-900 outline-none focus:border-emerald-500"
+            placeholder="例：上司から急な仕事を頼まれ、断りづらかった"
+            className="w-full resize-none rounded-lg border border-gray-300 p-3 text-gray-900 outline-none placeholder:text-gray-500 focus:border-emerald-500"
           />
 
           <p className="mt-1 text-right text-sm text-gray-700">
@@ -77,20 +72,15 @@ export function AnalysisForm({
             そのとき取った対応
           </label>
 
-          <p id="response-help" className="mb-2 text-sm text-gray-700">
-            その場で実際に言ったことや、取った行動を書いてください。何も言えなかった場合は、そのまま書いて大丈夫です。
-            <span className="mt-1 block">例：「わかりました」と答えて引き受け、もともとの仕事は翌日に回した。</span>
-          </p>
-
           <textarea
             id="response"
             name="response"
-            aria-describedby="response-help"
             rows={6}
             maxLength={500}
             value={response}
             onChange={(event) => onResponseChange(event.target.value)}
-            className="w-full resize-none rounded-lg border border-gray-300 p-3 text-base text-gray-900 outline-none focus:border-emerald-500"
+            placeholder="例：断れず、そのまま仕事を引き受けた"
+            className="w-full resize-none rounded-lg border border-gray-300 p-3 text-gray-900 outline-none placeholder:text-gray-500 focus:border-emerald-500"
           />
 
           <p className="mt-1 text-right text-sm text-gray-700">
