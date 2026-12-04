@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { env } from "@/lib/env";
-import { AnalysisForm, analysisTextLimit, formatSituation, type SituationDetails } from "@/components/analysis/AnalysisForm";
+import { AnalysisForm, analysisTextLimit, formatSituation, hasRequiredSituationDetails, type SituationDetails } from "@/components/analysis/AnalysisForm";
 import AssertionGuideLink from "@/components/assertion/AssertionGuideLink";
 import { fetchAuthSession } from "aws-amplify/auth";
 import type { AnalysisResponse } from "@/types/analysis";
@@ -93,9 +93,7 @@ export default function NewAnalysisPage() {
   // 既存の分析APIに送る形式と同じ文字列で上限を判定する。
   const situation = formatSituation(situationDetails);
   const canAnalyze =
-    situationDetails.person.trim().length > 0 &&
-    situationDetails.myContext.trim().length > 0 &&
-    situationDetails.event.trim().length > 0 &&
+    hasRequiredSituationDetails(situationDetails) &&
     response.trim().length > 0 &&
     situation.length <= analysisTextLimit &&
     response.length <= analysisTextLimit &&

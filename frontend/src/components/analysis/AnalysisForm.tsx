@@ -3,11 +3,17 @@ export const analysisTextLimit = 500;
 const situationFields = [
   { id: "person", label: "相手は誰でしたか？", heading: "相手", example: "職場の上司" },
   { id: "theirContext", label: "相手はどんな状況でしたか？", heading: "相手の状況", example: "その日の会議で使う資料が必要だった", optional: true },
-  { id: "myContext", label: "あなたはどんな状況でしたか？", heading: "自分の状況", example: "別の仕事の締め切りが迫っていた" },
+  { id: "myContext", label: "あなたはどんな状況でしたか？", heading: "自分の状況", example: "別の仕事の締め切りが迫っていた", optional: true },
   { id: "event", label: "何がありましたか？", heading: "起きたこと", example: "会議までに資料を作ってほしいと頼まれた" },
 ] as const;
 
 export type SituationDetails = Record<(typeof situationFields)[number]["id"], string>;
+
+export function hasRequiredSituationDetails(details: SituationDetails) {
+  return situationFields.every((field) =>
+    "optional" in field || details[field.id].trim().length > 0,
+  );
+}
 
 export function formatSituation(details: SituationDetails) {
   return situationFields
@@ -32,6 +38,19 @@ type AnalysisFormProps = {
   onResponseChange: (value: string) => void;
   onAnalyze: () => void;
 };
+
+function RequirementBadge({ required }: { required: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`ml-2 inline-block rounded px-2 py-0.5 align-middle text-xs font-semibold ${
+        required ? "bg-emerald-100 text-emerald-900" : "bg-gray-100 text-gray-700"
+      }`}
+    >
+      {required ? "必須" : "任意"}
+    </span>
+  );
+}
 
 // ユーザーの入力内容と分析実行に必要なフォームUIを表示する。
 export function AnalysisForm({
@@ -67,7 +86,8 @@ export function AnalysisForm({
           {situationFields.map(({ id, label, example, ...field }) => (
             <div key={id}>
               <label htmlFor={id} className="mb-1 block font-medium text-gray-800">
-                {label}{"optional" in field && <span className="ml-2 text-sm text-gray-700">任意</span>}
+                {label}
+                <RequirementBadge required={!("optional" in field)} />
               </label>
               <p id={`${id}-example`} className="mb-2 text-sm text-gray-700">例：{example}</p>
               <textarea
@@ -94,11 +114,12 @@ export function AnalysisForm({
             htmlFor="response"
             className="mb-2 block font-semibold text-gray-800"
           >
-            どんなやりとりをしましたか？
+            そのとき、どう対応しましたか？
+            <RequirementBadge required />
           </label>
 
           <p id="response-help" className="mb-2 text-sm text-gray-700">
-            その場で実際に言ったことや、取った行動を書いてください。何も言えなかった場合は、そのまま書いて大丈夫です。
+            そのとき言ったことや、取った行動を書いてください。何も言えなかった場合は、そのまま書いて大丈夫です。
             <span className="mt-1 block">例：「わかりました」と答えて引き受け、もともとの仕事は翌日に回した。</span>
           </p>
 
