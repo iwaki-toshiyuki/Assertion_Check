@@ -7,7 +7,7 @@ export default function LoginPage() {
   return (
     <AuthPageLayout
       title="ログイン"
-      description="メールアドレスとパスワードを入力してください。"
+      description="アサーションCheckのアカウントにログインします。"
       footer={
         // 新規登録画面へのリンク
         <p>

@@ -1,4 +1,4 @@
-import { signIn } from "aws-amplify/auth";
+import { signIn, signInWithRedirect } from "aws-amplify/auth";
 
 // ログイン時に必要な入力情報
 type LoginInput = {
@@ -14,4 +14,11 @@ export async function loginUser({ email, password }: LoginInput) {
   });
 
   return result;
+}
+
+export function signInWithGoogle() {
+  return signInWithRedirect({
+    provider: "Google",
+    options: { prompt: "SELECT_ACCOUNT" },
+  });
 }

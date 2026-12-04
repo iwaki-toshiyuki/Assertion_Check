@@ -11,6 +11,12 @@ export type DbUser = {
   createdAt: string;
 };
 
+export class DisplayNameRequiredError extends Error {
+  constructor() {
+    super("Cognitoからユーザー名を取得できませんでした");
+  }
+}
+
 // Cognito認証済みユーザーとDBユーザーを連携する
 export async function syncDbUser(): Promise<DbUser> {
   // Cognitoからアクセストークンを取得する
@@ -26,7 +32,7 @@ export async function syncDbUser(): Promise<DbUser> {
   const username = attributes.nickname?.trim();
 
   if (!username) {
-    throw new Error("Cognitoからユーザー名を取得できませんでした");
+    throw new DisplayNameRequiredError();
   }
 
   // JWTと表示名を送信し、DBユーザーを登録・同期する
