@@ -1,20 +1,61 @@
+export const analysisTextLimit = 500;
+
+const situationFields = [
+  { id: "person", label: "相手は誰でしたか？", heading: "相手", example: "職場の上司" },
+  { id: "theirContext", label: "相手はどんな状況でしたか？", heading: "相手の状況", example: "その日の会議で使う資料が必要だった", optional: true },
+  { id: "myContext", label: "あなたはどんな状況でしたか？", heading: "自分の状況", example: "別の仕事の締め切りが迫っていた", optional: true },
+  { id: "event", label: "何がありましたか？", heading: "起きたこと", example: "会議までに資料を作ってほしいと頼まれた" },
+] as const;
+
+export type SituationDetails = Record<(typeof situationFields)[number]["id"], string>;
+
+export function hasRequiredSituationDetails(details: SituationDetails) {
+  return situationFields.every((field) =>
+    "optional" in field || details[field.id].trim().length > 0,
+  );
+}
+
+export function formatSituation(details: SituationDetails) {
+  return situationFields
+    .flatMap(({ id, heading }) => {
+      const value = details[id].trim();
+      return value ? [`${heading}：${value}`] : [];
+    })
+    .join("\n");
+}
+
 // 分析フォームの表示・操作に必要な値とイベント処理を親コンポーネントから受け取る。
 type AnalysisFormProps = {
-  situation: string;
+  situationDetails: SituationDetails;
+  situationLength: number;
   response: string;
   isLoading: boolean;
   errorMessage: string | null;
   canAnalyze: boolean;
   remainingCount: number | null;
   dailyLimit: number;
-  onSituationChange: (value: string) => void;
+  onSituationChange: (field: keyof SituationDetails, value: string) => void;
   onResponseChange: (value: string) => void;
   onAnalyze: () => void;
 };
 
+function RequirementBadge({ required }: { required: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`ml-2 inline-block rounded px-2 py-0.5 align-middle text-xs font-semibold ${
+        required ? "bg-emerald-100 text-emerald-900" : "bg-gray-100 text-gray-700"
+      }`}
+    >
+      {required ? "必須" : "任意"}
+    </span>
+  );
+}
+
 // ユーザーの入力内容と分析実行に必要なフォームUIを表示する。
 export function AnalysisForm({
-  situation,
+  situationDetails,
+  situationLength,
   response,
   isLoading,
   errorMessage,
@@ -40,51 +81,62 @@ export function AnalysisForm({
             ? "本日の分析可能回数を取得しています..."
             : `本日の分析可能回数：残り${remainingCount}回 / ${dailyLimit}回`}
         </div>
-        <div>
-          <label
-            htmlFor="situation"
-            className="mb-2 block font-semibold text-gray-800"
-          >
-            困った場面
-          </label>
-
-          <textarea
-            id="situation"
-            name="situation"
-            rows={6}
-            maxLength={500}
-            value={situation}
-            onChange={(event) => onSituationChange(event.target.value)}
-            placeholder="例：上司から急な仕事を頼まれ、断りづらかった"
-            className="w-full resize-none rounded-lg border border-gray-300 p-3 text-gray-900 outline-none placeholder:text-gray-500 focus:border-emerald-500"
-          />
-
-          <p className="mt-1 text-right text-sm text-gray-700">
-            {situation.length} / 500
+        <fieldset className="min-w-0 space-y-4" aria-describedby="situation-length">
+          <legend className="mb-2 font-semibold text-gray-800">困った場面</legend>
+          {situationFields.map(({ id, label, example, ...field }) => (
+            <div key={id}>
+              <label htmlFor={id} className="mb-1 block font-medium text-gray-800">
+                {label}
+                <RequirementBadge required={!("optional" in field)} />
+              </label>
+              <p id={`${id}-example`} className="mb-2 text-sm text-gray-700">例：{example}</p>
+              <textarea
+                id={id}
+                name={id}
+                aria-describedby={`${id}-example`}
+                aria-required={!("optional" in field)}
+                rows={2}
+                maxLength={analysisTextLimit}
+                value={situationDetails[id]}
+                onChange={(event) => onSituationChange(id, event.target.value)}
+                className="w-full resize-y rounded-lg border border-gray-300 p-3 text-base text-gray-900 outline-none focus:border-emerald-500"
+              />
+            </div>
+          ))}
+          <p id="situation-length" className={`text-right text-sm ${situationLength > analysisTextLimit ? "text-red-700" : "text-gray-700"}`}>
+            {situationLength > analysisTextLimit && "困った場面を短くしてください。 "}
+            4項目の合計（見出し込み） {situationLength} / {analysisTextLimit}
           </p>
-        </div>
+        </fieldset>
 
         <div>
           <label
             htmlFor="response"
             className="mb-2 block font-semibold text-gray-800"
           >
-            そのとき取った対応
+            そのとき、どう対応しましたか？
+            <RequirementBadge required />
           </label>
+
+          <p id="response-help" className="mb-2 text-sm text-gray-700">
+            そのとき言ったことや、取った行動を書いてください。何も言えなかった場合は、そのまま書いて大丈夫です。
+            <span className="mt-1 block">例：「わかりました」と答えて引き受け、もともとの仕事は翌日に回した。</span>
+          </p>
 
           <textarea
             id="response"
             name="response"
-            rows={6}
-            maxLength={500}
+            aria-describedby="response-help"
+            rows={3}
+            maxLength={analysisTextLimit}
+            aria-required="true"
             value={response}
             onChange={(event) => onResponseChange(event.target.value)}
-            placeholder="例：断れず、そのまま仕事を引き受けた"
-            className="w-full resize-none rounded-lg border border-gray-300 p-3 text-gray-900 outline-none placeholder:text-gray-500 focus:border-emerald-500"
+            className="w-full resize-none rounded-lg border border-gray-300 p-3 text-base text-gray-900 outline-none focus:border-emerald-500"
           />
 
           <p className="mt-1 text-right text-sm text-gray-700">
-            {response.length} / 500
+            {response.length} / {analysisTextLimit}
           </p>
         </div>
 
