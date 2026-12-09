@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { updateUserAttributes } from "aws-amplify/auth";
+import GoogleAuthOption from "@/components/auth/GoogleAuthOption";
 import { useRouter } from "next/navigation";
-import { loginUser } from "@/lib/auth/login";
-import { syncDbUser } from "@/lib/api/users";
+import { loginUser, signInWithGoogle } from "@/lib/auth/login";
+import { DisplayNameRequiredError, syncDbUser } from "@/lib/api/users";
 import { fetchCurrentUser } from "@/lib/auth/current-user";
 import PasswordInput from "@/components/auth/PasswordInput";
 
-type AuthStatus = "checking" | "signedOut" | "syncing" | "syncError" | "redirecting" | "authError";
+type AuthStatus = "checking" | "signedOut" | "needsDisplayName" | "syncing" | "syncError" | "redirecting" | "authError";
 
 // ログインフォームの表示・入力管理・送信処理を担当する
 export default function LoginForm() {
@@ -16,6 +18,7 @@ export default function LoginForm() {
   // フォームの入力値を管理する
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
 
   // 認証状態を管理する
   const [authStatus, setAuthStatus] = useState<AuthStatus>("checking");
@@ -40,6 +43,18 @@ export default function LoginForm() {
         if (!isActive) return;
 
         if (!user) {
+          // Cognitoが認証を拒否した場合も、戻り先で次に取れる操作を案内する。
+          const query = new URLSearchParams(window.location.search);
+          if (query.has("error")) {
+            const description = query.get("error_description") ?? "";
+            if (description.includes("Sign in with email first to request Google account linking.")) {
+              setError("このメールアドレスは登録済みです。メールアドレスとパスワードでログインし、Googleとの連携をご希望の場合はお問い合わせください。");
+            } else if (description.includes("Google signup is limited to test accounts.")) {
+              setError("Googleでの登録は現在テスト中です。メールアドレスとパスワードでの登録をご利用ください。");
+            } else {
+              setError("Googleログインを完了できませんでした。もう一度お試しください。");
+            }
+          }
           setAuthStatus("signedOut");
           return;
         }
@@ -55,6 +70,12 @@ export default function LoginForm() {
           router.replace("/");
         } catch (error) {
           if (!isActive) return;
+
+          // Googleで初めて登録するユーザーは、DB連携の前に表示名を設定する。
+          if (error instanceof DisplayNameRequiredError) {
+            setAuthStatus("needsDisplayName");
+            return;
+          }
 
           console.error("DB連携に失敗しました:", error);
           setError("DBユーザーの連携に失敗しました。再試行してください。");
@@ -152,6 +173,88 @@ export default function LoginForm() {
     }
   };
 
+  async function handleGoogleLogin() {
+    if (isSubmittingRef.current || authStatus !== "signedOut") return;
+
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    setError("");
+
+    try {
+      await signInWithGoogle();
+    } catch {
+      setError("Googleログインを開始できませんでした。もう一度お試しください。");
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleSaveDisplayName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSubmittingRef.current || authStatus !== "needsDisplayName") return;
+
+    const nickname = displayName.trim();
+    if (!nickname || nickname.length > 20) {
+      setError("表示名は1文字以上、20文字以内で入力してください。");
+      return;
+    }
+
+    isSubmittingRef.current = true;
+    setIsSubmitting(true);
+    setError("");
+
+    try {
+      // 次回ログインでも同じ表示名が使えるよう、DB連携より先にCognitoへ保存する。
+      const result = await updateUserAttributes({ userAttributes: { nickname } });
+      if (result.nickname?.nextStep.updateAttributeStep !== "DONE") {
+        setError("表示名を設定できませんでした。もう一度お試しください。");
+        return;
+      }
+    } catch {
+      setError("表示名を保存できませんでした。もう一度お試しください。");
+      return;
+    } finally {
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+    }
+
+    await handleRetrySync();
+  }
+
+  if (authStatus === "needsDisplayName") {
+    return (
+      <form onSubmit={handleSaveDisplayName} className="space-y-4">
+        <h2 className="text-lg font-semibold text-gray-900">表示名を設定</h2>
+        <div>
+          <label htmlFor="display-name" className="mb-2 block font-semibold text-gray-800">
+            表示名
+          </label>
+          <input
+            id="display-name"
+            autoComplete="nickname"
+            aria-describedby="display-name-help"
+            required
+            maxLength={20}
+            value={displayName}
+            onChange={(event) => setDisplayName(event.target.value)}
+            className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base text-gray-900 focus:border-emerald-500"
+          />
+          <p id="display-name-help" className="mt-1 text-sm text-gray-700">
+            アサーションCheckで使う名前を20文字以内で入力してください。
+          </p>
+        </div>
+        {error && <p role="alert" className="text-red-700">{error}</p>}
+        <button
+          type="submit"
+          disabled={isSubmitting || !displayName.trim()}
+          className="w-full rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-gray-300"
+        >
+          {isSubmitting ? "保存中..." : "保存してはじめる"}
+        </button>
+      </form>
+    );
+  }
+
   // 初回の認証状態確認中
   if (authStatus === "checking") {
     return <p className="text-gray-800">ログイン状態を確認しています...</p>;
@@ -197,6 +300,24 @@ export default function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* エラーメッセージ */}
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
+          {error}
+        </p>
+      )}
+
+      <GoogleAuthOption
+        label="Googleでログイン"
+        disabled={isSubmitting}
+        onClick={handleGoogleLogin}
+      />
+
+      <h2 className="font-semibold text-gray-900">メールアドレスでログイン</h2>
+
       {/* メールアドレス入力 */}
       <div>
         <label
@@ -225,16 +346,6 @@ export default function LoginForm() {
         autoComplete="current-password"
       />
 
-      {/* エラーメッセージ */}
-      {error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
-          {error}
-        </p>
-      )}
-
       {/* ログインボタン */}
       <button
         type="submit"
@@ -243,6 +354,7 @@ export default function LoginForm() {
       >
         {isSubmitting ? "ログイン中..." : "ログイン"}
       </button>
+
     </form>
   );
 }

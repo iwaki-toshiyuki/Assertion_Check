@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { signInWithGoogle } from "@/lib/auth/login";
+import GoogleAuthOption from "@/components/auth/GoogleAuthOption";
 import { useRouter } from "next/navigation";
 import { registerUser } from "@/lib/auth/signup";
 import PasswordInput from "@/components/auth/PasswordInput";
@@ -27,6 +29,7 @@ export default function SignUpForm() {
 
     // フォーム送信時のページ再読み込みを防止する。
     event.preventDefault();
+    if (isLoading) return;
 
     // 前回の送信時に表示したエラーをリセットする。
     setError("");
@@ -72,8 +75,42 @@ export default function SignUpForm() {
     }
   };
 
+  // Google認証後の表示名設定とDB連携は、ログイン画面の共通フローに任せる。
+  async function handleGoogleSignUp() {
+    if (isLoading) return;
+    setIsLoading(true);
+    setError("");
+    setConfirmPasswordError("");
+
+    try {
+      await signInWithGoogle();
+    } catch {
+      setError("Googleでの登録を開始できませんでした。もう一度お試しください。");
+      setIsLoading(false);
+    }
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {/* エラーメッセージ */}
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
+          {error}
+        </p>
+      )}
+
+      <GoogleAuthOption
+        label="Googleで登録"
+        description="メールで登録済みの方は、既存アカウントでログインしてください。"
+        disabled={isLoading}
+        onClick={handleGoogleSignUp}
+      />
+
+      <h2 className="font-semibold text-gray-900">メールアドレスで登録</h2>
+
       {/* ユーザー名入力 */}
       <div>
         <label
@@ -143,16 +180,6 @@ export default function SignUpForm() {
         hint="同じパスワードをもう一度入力してください。"
         error={confirmPasswordError}
       />
-
-      {/* エラーメッセージ */}
-      {error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-sm text-red-700"
-        >
-          {error}
-        </p>
-      )}
 
       {/* 新規登録ボタン */}
       <button
