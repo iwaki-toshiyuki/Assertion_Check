@@ -2,12 +2,14 @@ import { Amplify } from "aws-amplify";
 import { env } from "./env";
 
 const { cognitoDomain, cognitoRedirectSignIn, cognitoRedirectSignOut } = env;
+// OAuthの設定がそろった環境でだけGoogle認証を有効にし、ほかの環境ではメール認証を使えるようにする。
 const oauth = cognitoDomain && cognitoRedirectSignIn && cognitoRedirectSignOut
   ? {
       domain: cognitoDomain,
       scopes: ["openid", "email", "profile", "aws.cognito.signin.user.admin"],
       redirectSignIn: [cognitoRedirectSignIn],
       redirectSignOut: [cognitoRedirectSignOut],
+      // トークンはリダイレクトURLに載せず、Amplifyが認可コードを交換して取得する。
       responseType: "code" as const,
     }
   : undefined;

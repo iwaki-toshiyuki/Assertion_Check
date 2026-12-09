@@ -43,6 +43,7 @@ export default function LoginForm() {
         if (!isActive) return;
 
         if (!user) {
+          // Cognitoが認証を拒否した場合も、戻り先で次に取れる操作を案内する。
           const query = new URLSearchParams(window.location.search);
           if (query.has("error")) {
             const description = query.get("error_description") ?? "";
@@ -70,6 +71,7 @@ export default function LoginForm() {
         } catch (error) {
           if (!isActive) return;
 
+          // Googleで初めて登録するユーザーは、DB連携の前に表示名を設定する。
           if (error instanceof DisplayNameRequiredError) {
             setAuthStatus("needsDisplayName");
             return;
@@ -202,6 +204,7 @@ export default function LoginForm() {
     setError("");
 
     try {
+      // 次回ログインでも同じ表示名が使えるよう、DB連携より先にCognitoへ保存する。
       const result = await updateUserAttributes({ userAttributes: { nickname } });
       if (result.nickname?.nextStep.updateAttributeStep !== "DONE") {
         setError("表示名を設定できませんでした。もう一度お試しください。");

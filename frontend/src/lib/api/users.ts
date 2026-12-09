@@ -11,6 +11,7 @@ export type DbUser = {
   createdAt: string;
 };
 
+// 表示名の入力待ちと、通信などによるDB連携の失敗を画面側で区別する。
 export class DisplayNameRequiredError extends Error {
   constructor() {
     super("Cognitoからユーザー名を取得できませんでした");

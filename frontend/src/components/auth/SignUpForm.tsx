@@ -75,6 +75,7 @@ export default function SignUpForm() {
     }
   };
 
+  // Google認証後の表示名設定とDB連携は、ログイン画面の共通フローに任せる。
   async function handleGoogleSignUp() {
     if (isLoading) return;
     setIsLoading(true);

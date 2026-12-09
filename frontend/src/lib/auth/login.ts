@@ -19,6 +19,7 @@ export async function loginUser({ email, password }: LoginInput) {
 export function signInWithGoogle() {
   return signInWithRedirect({
     provider: "Google",
+    // 共有ブラウザでも前回と別のGoogleアカウントを選べるよう、アカウント選択を要求する。
     options: { prompt: "SELECT_ACCOUNT" },
   });
 }

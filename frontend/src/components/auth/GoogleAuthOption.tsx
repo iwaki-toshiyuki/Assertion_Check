@@ -8,6 +8,7 @@ type GoogleAuthOptionProps = {
   onClick: () => void;
 };
 
+// ログインと新規登録で、Google認証のボタンとメール入力欄への区切りを共通にする。
 export default function GoogleAuthOption({
   label,
   description,
