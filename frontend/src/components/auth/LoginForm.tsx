@@ -43,6 +43,17 @@ export default function LoginForm() {
         if (!isActive) return;
 
         if (!user) {
+          const query = new URLSearchParams(window.location.search);
+          if (query.has("error")) {
+            const description = query.get("error_description") ?? "";
+            if (description.includes("Sign in with email first to request Google account linking.")) {
+              setError("このメールアドレスは登録済みです。メールアドレスとパスワードでログインし、Googleとの連携をご希望の場合はお問い合わせください。");
+            } else if (description.includes("Google signup is limited to test accounts.")) {
+              setError("Googleでの登録は現在テスト中です。メールアドレスとパスワードでの登録をご利用ください。");
+            } else {
+              setError("Googleログインを完了できませんでした。もう一度お試しください。");
+            }
+          }
           setAuthStatus("signedOut");
           return;
         }
