@@ -6,7 +6,10 @@ import {
   findOrCreateUser,
 } from "../db/users.js";
 
+import googleLink from "./google-link.js";
+
 const users = new Hono<AuthEnv>();
+users.route("/me/google-link", googleLink);
 
 // ユーザー同期時に受け取る表示名の入力ルール
 const syncUserSchema = z.object({
