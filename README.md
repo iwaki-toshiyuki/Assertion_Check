@@ -249,20 +249,7 @@ LambdaのErrorsおよびDurationについてCloudWatchアラームを設定し�
 
 ### 本番アーキテクチャ図
 
-```mermaid
-flowchart LR
-    Browser["ブラウザ"] -->|ページを取得| Amplify["Amplify Hosting · Next.js"]
-    Route53["Route 53 · assertion-check.com"] -. DNS .-> Amplify
-    Browser -->|ログイン・登録| Cognito["Amazon Cognito"]
-    Cognito <-->|OAuth| Google["Google"]
-    Browser -->|APIリクエスト・JWT| Gateway["API Gateway · HTTP API"]
-    Cognito -. JWTの発行元 .-> Gateway
-    Gateway --> Lambda["AWS Lambda · Hono"]
-    Lambda -->|TLS| Railway["Railway PostgreSQL"]
-    Lambda --> Bedrock["Amazon Bedrock"]
-    Lambda -->|DB認証情報| Secrets["AWS Secrets Manager"]
-    Lambda -->|ログ| CloudWatch["Amazon CloudWatch"]
-```
+![本番アーキテクチャ図](./docs/images/aws-architecture.svg)
 
 ---
 
