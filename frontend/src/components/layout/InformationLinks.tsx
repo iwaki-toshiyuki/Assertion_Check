@@ -7,10 +7,17 @@ const informationPages = [
 ];
 
 // ログイン前の画面とマイページから、同じ公開情報へ案内する。
-export default function InformationLinks({ from }: { from?: "/mypage" | "/signup" }) {
+export default function InformationLinks({
+  from,
+  includeGuide = true,
+}: {
+  from?: "/mypage" | "/signup";
+  includeGuide?: boolean;
+}) {
+  const links = includeGuide ? informationPages : informationPages.slice(1);
   return (
     <nav aria-label="サービス情報" className="space-y-4">
-      {informationPages.map(({ href, label }) => (
+      {links.map(({ href, label }) => (
         <Link
           key={href}
           href={from ? { pathname: href, query: { from } } : href}

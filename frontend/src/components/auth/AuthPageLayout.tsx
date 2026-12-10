@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import AssertionGuideLink from "@/components/assertion/AssertionGuideLink";
 import InformationLinks from "@/components/layout/InformationLinks";
 
 // 認証画面（ログイン・新規登録・メール認証）の共通レイアウトに必要な値を受け取る。
@@ -20,36 +21,35 @@ export default function AuthPageLayout({
   children,
   footer,
 }: AuthPageLayoutProps) {
+  const Title = introduction ? "h2" : "h1";
+
   return (
-    <main className="flex min-h-dvh flex-1 flex-col bg-emerald-50 px-4 py-10 sm:py-16">
-      <div className="mx-auto w-full max-w-md">
-        {/* アプリ名 */}
-        <p className="mb-8 text-center text-2xl font-bold text-emerald-800 sm:text-3xl">
+    <main className="flex min-h-dvh flex-1 flex-col bg-emerald-50 px-4 py-8 sm:px-6 sm:py-12">
+      <div className={`mx-auto w-full ${introduction ? "max-w-5xl" : "max-w-md"}`}>
+        <p className={`mb-8 text-center text-2xl font-bold text-emerald-800 ${introduction ? "lg:text-left" : ""}`}>
           🍀 アサーションCheck
         </p>
 
-        {/* 画面タイトル */}
-        <header className="mb-6 text-center">
-          <h1 className="text-xl font-bold text-emerald-900">{title}</h1>
+        <div className={introduction ? "grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-12" : undefined}>
+          {introduction}
 
-          {description && (
-            <p className="mt-2 text-sm text-gray-800">{description}</p>
-          )}
-        </header>
+          <div>
+            <section aria-labelledby="auth-title" className="rounded-xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
+              <header className="mb-6 text-center">
+                <Title id="auth-title" className="text-xl font-bold text-emerald-900">{title}</Title>
+                {description && <p className="mt-2 text-sm text-gray-800">{description}</p>}
+              </header>
+              {children}
+            </section>
 
-        {introduction}
-
-        {/* 入力エリア */}
-        <section className="rounded-xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
-          {children}
-        </section>
-
-        {/* 他の認証画面へのリンク */}
-        {footer && (
-          <div className="mt-6 text-center text-sm text-gray-800">{footer}</div>
-        )}
-        <div className="mt-6">
-          <InformationLinks from={informationFrom} />
+            {footer && (
+              <div className="mt-6 text-center text-sm text-gray-800">{footer}</div>
+            )}
+            <div className="mt-6 space-y-4">
+              {!introduction && <AssertionGuideLink />}
+              <InformationLinks from={informationFrom} includeGuide={false} />
+            </div>
+          </div>
         </div>
       </div>
     </main>

@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 // アサーションと3つのコミュニケーションタイプを説明する画面
 export default function AssertionGuidePage() {
   return (
@@ -23,9 +21,6 @@ export default function AssertionGuidePage() {
               AIが伝え方の傾向を3つのタイプで示し、相手と自分の両方を尊重する言い方を提案します。
               結果は履歴に保存されるので、あとから読み返して練習に活かせます。
             </p>
-            <Link href="/signup" className="mt-4 inline-block font-semibold text-emerald-800 underline">
-              アカウントを作成する
-            </Link>
           </section>
           <section className="rounded-xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
             <h2 className="text-lg font-bold text-emerald-900">使い方</h2>
