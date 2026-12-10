@@ -27,7 +27,6 @@
 <path d="M412 354H610" fill="none" stroke="#46566a" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#arrow)"/>
 <text x="512" y="343" text-anchor="middle" font-size="13" font-weight="400" fill="#172637">JWT検証</text>
 <path d="M670 354H896" fill="none" stroke="#46566a" stroke-width="1.6" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-<text x="866" y="315" text-anchor="middle" font-size="13" font-weight="400" fill="#172637">Google OAuth</text>
 <path d="M381 418V480" fill="none" stroke="#46566a" stroke-width="1.6" marker-end="url(#arrow)"/>
 <path d="M412 516H896" fill="none" stroke="#46566a" stroke-width="1.6" marker-end="url(#arrow)"/>
 <text x="720" y="504" text-anchor="middle" font-size="13" font-weight="400" fill="#172637">TLS接続</text>
@@ -68,6 +67,7 @@
 <rect x="899" y="324" width="60" height="60" rx="8" fill="#fff" stroke="#c3cdd8"/>
 <text x="929" y="365" text-anchor="middle" font-size="32" font-weight="700" fill="#345ba6">G</text>
 <text x="929" y="405" text-anchor="middle" font-size="15" font-weight="600" fill="#172637">Google</text>
+<text x="929" y="426" text-anchor="middle" font-size="13" font-weight="400" fill="#172637">OAuth認証</text>
 <rect x="899" y="486" width="60" height="60" rx="8" fill="#32234c"/>
 <path d="M913 507v21c0 8 31 8 31 0v-21m-31 10c0 8 31 8 31 0m-31-10c0-8 31-8 31 0s-31 8-31 0z" fill="none" stroke="#fff" stroke-width="2"/>
 <text x="929" y="568" text-anchor="middle" font-size="15" font-weight="600" fill="#172637">Railway PostgreSQL</text>
