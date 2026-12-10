@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import GoogleAccountLink from "@/components/auth/GoogleAccountLink";
+import { googleLoginEnabled } from "@/lib/amplify";
 import { useEffect, useState } from "react";
 import { syncDbUser } from "@/lib/api/users";
 import type { DbUser } from "@/lib/api/users";
@@ -126,6 +128,8 @@ export default function MyPage() {
                   </p>
                 </div>
               </section>
+
+              {googleLoginEnabled && <GoogleAccountLink />}
 
               {/* アサーション説明画面へのリンク */}
               <Link

@@ -25,6 +25,7 @@ export default function LoginForm() {
 
   // エラーメッセージを管理する
   const [error, setError] = useState("");
+  const [linkAfterLogin, setLinkAfterLogin] = useState(false);
 
   // 二重送信を防止する
   const isSubmittingRef = useRef(false);
@@ -48,7 +49,8 @@ export default function LoginForm() {
           if (query.has("error")) {
             const description = query.get("error_description") ?? "";
             if (description.includes("Sign in with email first to request Google account linking.")) {
-              setError("このメールアドレスは登録済みです。メールアドレスとパスワードでログインし、Googleとの連携をご希望の場合はお問い合わせください。");
+              // 既存アカウントで本人確認したあと、マイページと同じ連携処理を案内する。
+              setLinkAfterLogin(true);
             } else if (description.includes("Google signup is limited to test accounts.")) {
               setError("Googleでの登録は現在テスト中です。メールアドレスとパスワードでの登録をご利用ください。");
             } else {
@@ -109,7 +111,7 @@ export default function LoginForm() {
       await syncDbUser();
 
       setAuthStatus("redirecting");
-      router.replace("/");
+      router.replace(linkAfterLogin ? "/mypage#google-account-link" : "/");
     } catch (error) {
       console.error("DB連携の再試行に失敗しました:", error);
       setError("DBユーザーの連携に失敗しました。再試行してください。");
@@ -141,7 +143,7 @@ export default function LoginForm() {
           await syncDbUser();
 
           setAuthStatus("redirecting");
-          router.replace("/");
+          router.replace(linkAfterLogin ? "/mypage#google-account-link" : "/");
         } catch (error) {
           console.error("DB連携に失敗しました:", error);
           setError("ログインには成功しましたが、DB連携に失敗しました。再試行してください。");
@@ -316,6 +318,16 @@ export default function LoginForm() {
         onClick={handleGoogleLogin}
       />
 
+      {linkAfterLogin && (
+        <div role="status" className="space-y-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
+          <p className="font-semibold">このメールアドレスはすでに登録されています</p>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>下のフォームで、登録済みのメールアドレスとパスワードを入力してログインしてください。</li>
+            <li>ログイン後に開くマイページで「Googleアカウントを連携」を押してください。</li>
+          </ol>
+          <p>連携が完了すると、次回から「Googleでログイン」が使えます。</p>
+        </div>
+      )}
       <h2 className="font-semibold text-gray-900">メールアドレスでログイン</h2>
 
       {/* メールアドレス入力 */}
