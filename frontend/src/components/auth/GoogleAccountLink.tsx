@@ -102,6 +102,9 @@ export default function GoogleAccountLink() {
       {status === "ineligible" && <p className="text-sm">確認済みのメールアカウントで利用できます。</p>}
       {status === "available" && (
         <>
+          <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
+            ログインをより安全にするため、Googleアカウントの連携と、Google側での2段階認証の有効化をおすすめします。
+          </p>
           <p className="text-sm text-gray-700">登録済みのメールアドレスと同じGoogleアカウントを選んでください。連携後も現在の分析履歴を利用できます。</p>
           <button
             type="button"
