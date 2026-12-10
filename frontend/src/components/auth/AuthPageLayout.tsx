@@ -29,7 +29,7 @@ export default function AuthPageLayout({
       <div className={`mx-auto w-full ${introduction ? "max-w-xl" : "max-w-md"}`}>
         <div className="mb-6 text-center sm:mb-8">
           <p className="text-2xl font-bold text-emerald-800">🍀 アサーションCheck</p>
-          {guideAboveForm && <div className="mt-3"><AssertionGuideLink compact /></div>}
+          {guideAboveForm && <div className="mt-3 text-left"><AssertionGuideLink /></div>}
         </div>
 
         <div className="space-y-6">
