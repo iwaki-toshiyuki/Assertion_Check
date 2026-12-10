@@ -97,7 +97,7 @@ export default function GoogleAccountLink() {
       <h2 className="font-semibold text-emerald-900">Googleアカウント連携</h2>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {status === null && !error && <p role="status" className="text-sm">連携状態を確認しています…</p>}
-      {status === "linked" && <p role="status" className="text-sm">連携済みです。次回からGoogleでログインできます。</p>}
+      {status === "linked" && <p role="status" className="text-sm">Googleアカウントは連携済みです。次回からGoogleでログインできます。</p>}
       {status === "disabled" && <p className="text-sm">Google連携は現在利用できません。</p>}
       {status === "ineligible" && <p className="text-sm">確認済みのメールアカウントで利用できます。</p>}
       {status === "available" && (
