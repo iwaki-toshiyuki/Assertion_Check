@@ -69,7 +69,7 @@ export default function LoginForm() {
           if (!isActive) return;
 
           setAuthStatus("redirecting");
-          router.replace("/");
+          router.replace("/home");
         } catch (error) {
           if (!isActive) return;
 
@@ -111,7 +111,7 @@ export default function LoginForm() {
       await syncDbUser();
 
       setAuthStatus("redirecting");
-      router.replace(linkAfterLogin ? "/mypage#google-account-link" : "/");
+      router.replace(linkAfterLogin ? "/mypage#google-account-link" : "/home");
     } catch (error) {
       console.error("DB連携の再試行に失敗しました:", error);
       setError("DBユーザーの連携に失敗しました。再試行してください。");
@@ -143,7 +143,7 @@ export default function LoginForm() {
           await syncDbUser();
 
           setAuthStatus("redirecting");
-          router.replace(linkAfterLogin ? "/mypage#google-account-link" : "/");
+          router.replace(linkAfterLogin ? "/mypage#google-account-link" : "/home");
         } catch (error) {
           console.error("DB連携に失敗しました:", error);
           setError("ログインには成功しましたが、DB連携に失敗しました。再試行してください。");

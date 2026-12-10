@@ -13,7 +13,7 @@ export default function AssertionGuidePage() {
               href="/"
               className="font-semibold text-emerald-700 hover:underline"
             >
-              ← ホームに戻る
+              ← トップページに戻る
             </Link>
           </div>
           <h1 className="text-2xl font-bold text-emerald-900">
@@ -25,6 +25,17 @@ export default function AssertionGuidePage() {
         </header>
 
         <div className="space-y-6">
+          <section className="rounded-xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-lg font-bold text-emerald-900">アサーションCheckとは</h2>
+            <p className="mt-4 text-sm leading-7 text-gray-800">
+              職場や日常で困った場面と、そのとき自分が取った対応を入力すると、
+              AIが伝え方の傾向を3つのタイプで示し、相手と自分の両方を尊重する言い方を提案します。
+              結果は履歴に保存されるので、あとから読み返して練習に活かせます。
+            </p>
+            <Link href="/signup" className="mt-4 inline-block font-semibold text-emerald-800 underline">
+              アカウントを作成する
+            </Link>
+          </section>
           {/* アサーションの概要 */}
           <section className="rounded-xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
             <h2 className="text-lg font-bold text-emerald-900">
@@ -157,9 +168,7 @@ export default function AssertionGuidePage() {
             </p>
 
             <p className="mt-3 text-sm leading-7 text-gray-800">
-              アサーションCheckでは、実際に困った場面と自分の対応を入力することで、
-              コミュニケーションの傾向を振り返り、
-              よりアサーティブな伝え方を考えることができます。
+              小さな場面から、次に使えそうな一言を考えてみましょう。
             </p>
           </section>
         </div>

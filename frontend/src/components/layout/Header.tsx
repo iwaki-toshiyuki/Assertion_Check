@@ -8,7 +8,7 @@ export default function Header() {
       <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 px-4 py-3 sm:py-4">
         {/* アプリ名をクリックするとホーム画面へ戻る */}
         <Link
-          href="/"
+          href="/home"
           className="min-w-0 truncate text-base font-bold text-emerald-800 sm:text-lg"
         >
           🍀 アサーションCheck
