@@ -131,8 +131,8 @@ AIは、入力された対応を以下の3つの観点から分析します。
 | Zod | リクエスト・レスポンスのバリデーション |
 | Drizzle ORM | データベース操作 |
 | Drizzle Kit | マイグレーション管理 |
-| AWS SDK for JavaScript v3 | Amazon Bedrockとの連携 |
-| aws-jwt-verify | ローカル環境でのCognito JWT検証 |
+| AWS SDK for JavaScript v3 | BedrockによるAI分析、Secrets ManagerからのDB認証情報取得、Cognitoのアカウント連携 |
+| aws-jwt-verify | ローカルAPIでのCognito JWT検証、アカウント連携時のGoogle IDトークン検証 |
 
 ※本番環境では、API GatewayのJWTオーソライザーを使用して認証を行っています。
 
@@ -213,11 +213,11 @@ AWS側のバックエンドは東京リージョン（ap-northeast-1）で稼働
 
 本番のAPI用LambdaはVPC外で実行し、Railway PostgreSQLの外部接続先にTLSで接続します。接続時にサーバー証明書を検証し、DB認証情報はAWS Secrets Managerから取得します。
 
-LambdaはAmazon BedrockとAWS Secrets Managerのリージョンエンドポイントを利用します。独自ドメインのDNSはRoute 53で管理し、Amplify Hostingに接続しています。
+独自ドメインのDNSはRoute 53で管理しています。ブラウザはAmplify HostingからNext.jsアプリを読み込み、API Gateway経由でHonoを実行するLambdaにリクエストを送ります。LambdaはAmazon BedrockとAWS Secrets Managerのリージョンエンドポイントを利用します。
 
 ### 認証方式
 
-本番用のAmazon Cognitoユーザープールで、メールアドレスとパスワードによる認証、およびGoogle OAuthによる認証を行っています。
+本番では、メールアドレスとパスワード、またはGoogle OAuthでログインできます。Googleログイン時はCognitoがGoogleとトークンを交換し、アプリが使用するJWTはCognitoが発行します。
 
 JWTの検証方法は、ローカル環境と本番環境で異なります。
 
@@ -226,9 +226,7 @@ JWTの検証方法は、ローカル環境と本番環境で異なります。
 | ローカル | Honoのミドルウェア（aws-jwt-verify） |
 | 本番 | API GatewayのJWTオーソライザー |
 
-本番環境では、API GatewayがCognitoのJWTを検証します。
-
-認証済みリクエストのみをLambdaに渡し、LambdaではAPI Gatewayから受け取ったユーザー識別子（`sub`）を使用して処理を行います。
+本番の認証が必要なAPIでは、API GatewayのJWTオーソライザーがCognitoのアクセストークンを検証します。Lambdaは検証済みのユーザー識別子（`sub`）を使い、ユーザーごとの分析履歴や利用回数を扱います。
 
 ### 監視・コスト管理
 
@@ -399,7 +397,7 @@ Assertion_Check/
 │       └── schemas/           # バリデーション
 │
 ├── docs/
-│   └── images/                # AWS構成図・ER図
+│   └── images/                # 本番構成図・ER図
 │
 ├── compose.yaml               # Docker Composeの設定
 ├── .nvmrc                     # Node.jsのバージョン
