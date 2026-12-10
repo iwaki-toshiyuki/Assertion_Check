@@ -27,6 +27,14 @@ export default function AssertionGuidePage() {
               アカウントを作成する
             </Link>
           </section>
+          <section className="rounded-xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-lg font-bold text-emerald-900">使い方</h2>
+            <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-7 text-gray-800">
+              <li>困った場面と、そのとき自分が取った対応を入力します。</li>
+              <li>AIによる傾向の分析と、相手と自分を尊重する伝え方の例を読みます。</li>
+              <li>保存した分析履歴を見返し、次のコミュニケーションに活かします。</li>
+            </ol>
+          </section>
           {/* アサーションの概要 */}
           <section className="rounded-xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
             <h2 className="text-lg font-bold text-emerald-900">
