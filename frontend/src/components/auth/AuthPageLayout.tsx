@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
+import InformationLinks from "@/components/layout/InformationLinks";
 
 // 認証画面（ログイン・新規登録・メール認証）の共通レイアウトに必要な値を受け取る。
 type AuthPageLayoutProps = {
@@ -21,7 +21,7 @@ export default function AuthPageLayout({
       <div className="mx-auto w-full max-w-md">
         {/* アプリ名 */}
         <p className="mb-8 text-center text-2xl font-bold text-emerald-800 sm:text-3xl">
-          <Link href="/" className="hover:underline">🍀 アサーションCheck</Link>
+          🍀 アサーションCheck
         </p>
 
         {/* 画面タイトル */}
@@ -42,11 +42,9 @@ export default function AuthPageLayout({
         {footer && (
           <div className="mt-6 text-center text-sm text-gray-800">{footer}</div>
         )}
-        <nav aria-label="公開ページ" className="mt-6 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm text-emerald-800">
-          <Link href="/assertion-guide" className="underline">アサーションとは</Link>
-          <Link href="/privacy" className="underline">プライバシーポリシー</Link>
-          <Link href="/terms" className="underline">利用規約</Link>
-        </nav>
+        <div className="mt-6">
+          <InformationLinks />
+        </div>
       </div>
     </main>
   );

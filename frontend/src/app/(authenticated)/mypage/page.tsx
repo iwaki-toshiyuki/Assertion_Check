@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import InformationLinks from "@/components/layout/InformationLinks";
 import GoogleAccountLink from "@/components/auth/GoogleAccountLink";
 import { googleLoginEnabled } from "@/lib/amplify";
 import { useEffect, useState } from "react";
@@ -63,7 +64,7 @@ export default function MyPage() {
           {/* ホームへ戻るリンク */}
           <div className="mb-6">
             <Link
-              href="/home"
+              href="/"
               className="font-semibold text-emerald-700 hover:underline"
             >
               ← ホームに戻る
@@ -133,22 +134,7 @@ export default function MyPage() {
                 <GoogleAccountLink />
               )}
 
-              {/* アサーション説明画面へのリンク */}
-              <Link
-                href="/assertion-guide"
-                className="flex items-center justify-between rounded-xl border border-emerald-100 bg-white p-5 shadow-sm transition-colors sm:p-6 hover:border-emerald-200 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-              >
-                <span className="text-sm font-medium text-gray-800">
-                  アサーションとは
-                </span>
-
-                <span
-                  className="text-xl text-gray-400"
-                  aria-hidden="true"
-                >
-                  ›
-                </span>
-              </Link>
+              <InformationLinks />
             </div>
           )}
         </div>

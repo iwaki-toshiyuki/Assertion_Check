@@ -177,7 +177,7 @@ export default function NewAnalysisPage() {
           {/* ホームへ戻るリンク */}
           <div className="mb-6">
             <Link
-              href="/home"
+              href="/"
               className="font-semibold text-emerald-700 hover:underline"
             >
               ← ホームに戻る

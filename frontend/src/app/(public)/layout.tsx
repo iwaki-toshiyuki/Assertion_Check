@@ -5,7 +5,7 @@ export default function PublicLayout({ children }: Readonly<{ children: React.Re
     <div className="flex min-h-dvh flex-col bg-emerald-50 text-slate-900">
       <header className="border-b border-emerald-100 bg-white">
         <nav aria-label="サイトメニュー" className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-3 px-5 py-4">
-          <Link href="/" className="font-bold text-emerald-900 hover:underline">🍀 アサーションCheck</Link>
+          <span className="font-bold text-emerald-900">🍀 アサーションCheck</span>
           <Link href="/login" className="rounded-lg border border-emerald-700 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50">
             ログイン
           </Link>

@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <main className="mx-auto max-w-3xl space-y-8 px-5 py-10 leading-8 sm:py-14 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-emerald-950">
+    <main className="mx-auto max-w-2xl space-y-6 px-5 py-10 leading-8 sm:py-14 [&>section]:rounded-xl [&>section]:border [&>section]:border-emerald-100 [&>section]:bg-white [&>section]:p-5 [&>section]:shadow-sm sm:[&>section]:p-6 [&_h2]:mb-2 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-emerald-950">
       <h1 className="text-3xl font-bold text-emerald-950">利用規約</h1>
       <p>本規約は、アサーションCheckの利用条件を定めるものです。</p>
 

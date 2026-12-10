@@ -58,7 +58,7 @@ export default function ConfirmSignUpForm() {
           }
 
   // DB連携完了後にホーム画面へ遷移する
-  router.replace("/home");
+  router.replace("/");
   return;
 }
       } catch (autoLoginError) {

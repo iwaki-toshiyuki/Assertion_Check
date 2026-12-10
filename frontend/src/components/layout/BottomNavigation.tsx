@@ -8,7 +8,7 @@ export default function BottomNavigation() {
   const pathname = usePathname();
 
   const navigationItems = [
-    { label: "ホーム", href: "/home" },
+    { label: "ホーム", href: "/" },
     { label: "新規作成", href: "/analysis/new" },
     { label: "マイページ", href: "/mypage" },
   ];
