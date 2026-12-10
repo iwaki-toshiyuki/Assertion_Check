@@ -6,6 +6,7 @@ import AuthPageLayout from "@/components/auth/AuthPageLayout";
 export default function SignUpPage() {
   return (
     <AuthPageLayout
+      informationFrom="/signup"
       title="新規登録"
       description="アカウントを作成して、コミュニケーションを振り返りましょう。"
       footer={

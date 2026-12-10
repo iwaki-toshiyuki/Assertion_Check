@@ -134,7 +134,7 @@ export default function MyPage() {
                 <GoogleAccountLink />
               )}
 
-              <InformationLinks />
+              <InformationLinks from="/mypage" />
             </div>
           )}
         </div>

@@ -5,6 +5,8 @@ import InformationLinks from "@/components/layout/InformationLinks";
 type AuthPageLayoutProps = {
   title: string;
   description?: string;
+  introduction?: ReactNode;
+  informationFrom?: "/signup";
   children: ReactNode;
   footer?: ReactNode;
 };
@@ -13,6 +15,8 @@ type AuthPageLayoutProps = {
 export default function AuthPageLayout({
   title,
   description,
+  introduction,
+  informationFrom,
   children,
   footer,
 }: AuthPageLayoutProps) {
@@ -33,6 +37,8 @@ export default function AuthPageLayout({
           )}
         </header>
 
+        {introduction}
+
         {/* 入力エリア */}
         <section className="rounded-xl border border-emerald-100 bg-white p-6 shadow-sm sm:p-8">
           {children}
@@ -43,7 +49,7 @@ export default function AuthPageLayout({
           <div className="mt-6 text-center text-sm text-gray-800">{footer}</div>
         )}
         <div className="mt-6">
-          <InformationLinks />
+          <InformationLinks from={informationFrom} />
         </div>
       </div>
     </main>
