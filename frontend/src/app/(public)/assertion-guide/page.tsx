@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 // アサーションと3つのコミュニケーションタイプを説明する画面
 export default function AssertionGuidePage() {
   return (
@@ -7,15 +5,6 @@ export default function AssertionGuidePage() {
       <div className="mx-auto max-w-2xl px-4 pb-12 sm:px-6">
         {/* ページタイトル */}
         <header className="pt-8 pb-6 sm:pt-10">
-          {/* ホームへ戻るリンク */}
-          <div className="mb-6">
-            <Link
-              href="/"
-              className="font-semibold text-emerald-700 hover:underline"
-            >
-              ← ホームに戻る
-            </Link>
-          </div>
           <h1 className="text-2xl font-bold text-emerald-900">
             アサーションとは
           </h1>
@@ -25,6 +14,22 @@ export default function AssertionGuidePage() {
         </header>
 
         <div className="space-y-6">
+          <section className="rounded-xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-lg font-bold text-emerald-900">アサーションCheckとは</h2>
+            <p className="mt-4 text-sm leading-7 text-gray-800">
+              職場や日常で困った場面と、そのとき自分が取った対応を入力すると、
+              AIが伝え方の傾向を3つのタイプで示し、相手と自分の両方を尊重する言い方を提案します。
+              結果は履歴に保存されるので、あとから読み返して練習に活かせます。
+            </p>
+          </section>
+          <section className="rounded-xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-lg font-bold text-emerald-900">使い方</h2>
+            <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-7 text-gray-800">
+              <li>困った場面と、そのとき自分が取った対応を入力します。</li>
+              <li>AIによる傾向の分析と、相手と自分を尊重する伝え方の例を読みます。</li>
+              <li>保存した分析履歴を見返し、次のコミュニケーションに活かします。</li>
+            </ol>
+          </section>
           {/* アサーションの概要 */}
           <section className="rounded-xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
             <h2 className="text-lg font-bold text-emerald-900">
@@ -157,9 +162,7 @@ export default function AssertionGuidePage() {
             </p>
 
             <p className="mt-3 text-sm leading-7 text-gray-800">
-              アサーションCheckでは、実際に困った場面と自分の対応を入力することで、
-              コミュニケーションの傾向を振り返り、
-              よりアサーティブな伝え方を考えることができます。
+              小さな場面から、次に使えそうな一言を考えてみましょう。
             </p>
           </section>
         </div>
