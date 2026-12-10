@@ -10,6 +10,7 @@ export type AuthEnv = {
   };
   Variables: {
     cognitoSub: string;
+    cognitoUsername?: string;
   };
 };
 
@@ -49,6 +50,7 @@ export const authMiddleware = createMiddleware<AuthEnv>(async (c, next) => {
   }
 
   let cognitoSub: string;
+  let cognitoUsername: unknown;
 
   try {
     if (env.isLambda) {
@@ -73,11 +75,13 @@ export const authMiddleware = createMiddleware<AuthEnv>(async (c, next) => {
       }
 
       cognitoSub = claims.sub;
+      cognitoUsername = claims.username;
     } else {
       // ローカル環境では従来どおりCognitoのJWTを検証する
       const payload = await verifier.verify(token);
 
       cognitoSub = payload.sub;
+      cognitoUsername = payload.username;
     }
   } catch (error) {
     console.error("JWT認証処理に失敗しました:", error);
@@ -87,6 +91,7 @@ export const authMiddleware = createMiddleware<AuthEnv>(async (c, next) => {
 
   // 認証済みユーザーのIDを後続のAPIに渡す
   c.set("cognitoSub", cognitoSub);
+  if (typeof cognitoUsername === "string") c.set("cognitoUsername", cognitoUsername);
 
   // 認証成功後、次の処理へ進む
   await next();
