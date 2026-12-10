@@ -26,11 +26,12 @@ export default function PrivacyPage() {
       </section>
 
       <section>
-        <h2>保存と外部サービスでの処理</h2>
+        <h2>情報の保存先と利用するサービス</h2>
         <ul className="list-disc space-y-2 pl-5">
-          <li>メールアドレスと認証情報、Googleとの連携情報はAmazon Cognitoで管理します。アプリのデータベースには、Cognitoの識別子、アプリ上の表示名、分析の入力・結果・利用履歴を保存します。</li>
-          <li>データベースにはRailway PostgreSQLを使用します。入力した場面と対応は、分析結果を生成するためにAmazon Bedrockへ送信します。分析のリクエストには、アカウントのメールアドレスやGoogleの認証トークンを追加しません。</li>
-          <li>サービスの配信や運用監視にAWSを利用し、エラーなどの運用情報はAmazon CloudWatchで管理します。</li>
+          <li>メールアドレスやパスワードなどのログイン情報、Googleとの連携情報は、Amazon Web Services（AWS）のログイン管理サービスで管理します。</li>
+          <li>表示名、入力した場面と対応、分析結果、利用履歴は、本サービスのデータベースに保存します。</li>
+          <li>入力した場面と対応は、分析結果を作るためにAWSのAIサービスへ送ります。このとき、メールアドレスやGoogleのログイン情報は送りません。</li>
+          <li>サービスの公開や動作の見守りにもAWSを利用し、エラーなどの記録もAWS上で管理します。</li>
         </ul>
       </section>
 
