@@ -30,7 +30,7 @@
 <path d="M381 438V480" fill="none" stroke="#46566a" stroke-width="1.6" marker-end="url(#arrow)"/>
 <path d="M412 516H896" fill="none" stroke="#46566a" stroke-width="1.6" marker-end="url(#arrow)"/>
 <text x="720" y="504" text-anchor="middle" font-size="13" font-weight="400" fill="#172637">TLS接続</text>
-<path d="M381 588V628" fill="none" stroke="#46566a" stroke-width="1.6"/>
+<path d="M381 603V628" fill="none" stroke="#46566a" stroke-width="1.6"/>
 <path d="M381 628H192V678" fill="none" stroke="#46566a" stroke-width="1.6" marker-end="url(#arrow)"/>
 <path d="M381 628V678" fill="none" stroke="#46566a" stroke-width="1.6" marker-end="url(#arrow)"/>
 <path d="M381 628H642V678" fill="none" stroke="#46566a" stroke-width="1.6" marker-end="url(#arrow)"/>
