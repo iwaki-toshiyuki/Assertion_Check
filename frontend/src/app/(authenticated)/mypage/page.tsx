@@ -129,7 +129,9 @@ export default function MyPage() {
                 </div>
               </section>
 
-              {googleLoginEnabled && <GoogleAccountLink />}
+              {googleLoginEnabled && email?.trim().toLowerCase().endsWith("@gmail.com") && (
+                <GoogleAccountLink />
+              )}
 
               {/* アサーション説明画面へのリンク */}
               <Link

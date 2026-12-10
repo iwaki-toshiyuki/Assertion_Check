@@ -56,11 +56,12 @@ async function getAccount(username: string | undefined, sub: string) {
   const attributes = Object.fromEntries(result.UserAttributes?.map(({ Name, Value }) => [Name, Value]) ?? []);
   if (!result.Enabled || attributes.sub !== sub) throw new Error("Cognito account is unavailable");
   const identities = attributes.identities ? identitySchema.parse(JSON.parse(attributes.identities)) : [];
+  const email = attributes.email?.trim().toLowerCase();
   if (!result.Username) throw new Error("Cognito username is unavailable");
   return {
     username: result.Username,
-    eligible: result.UserStatus === "CONFIRMED" && attributes.email_verified === "true" && Boolean(attributes.email),
-    email: attributes.email?.trim().toLowerCase(),
+    eligible: result.UserStatus === "CONFIRMED" && attributes.email_verified === "true" && email?.endsWith("@gmail.com") === true,
+    email,
     linked: identities.some(({ providerName }) => providerName === "Google"),
   };
 }
@@ -114,7 +115,7 @@ googleLink.post("/finish", async (c) => {
   const username = c.get("cognitoUsername");
   const account = await getAccount(username, sub);
   if (account.linked) return c.json({ status: "linked" });
-  if (!account.eligible) return c.json({ error: "確認済みのメールアカウントでログインしてください。" }, 403);
+  if (!account.eligible) return c.json({ error: "確認済みのGmailアドレスで登録したアカウントにログインしてください。" }, 403);
 
   // 認可コードをサーバー側で交換し、OAuthクライアントシークレットをブラウザに渡さない。
   const response = await fetch("https://oauth2.googleapis.com/token", {
@@ -142,10 +143,9 @@ googleLink.post("/finish", async (c) => {
   }
 
   const email = typeof claims.email === "string" ? claims.email.trim().toLowerCase() : "";
-  // Googleがメールを管理するGmailとWorkspaceを対象にし、Cognito側の確認済みメールと照合する。
-  const googleHostsEmail = email.endsWith("@gmail.com") || (typeof claims.hd === "string" && Boolean(claims.hd));
-  if (claims.email_verified !== true || !googleHostsEmail) {
-    return c.json({ error: "Google側で確認済みのGmailまたはGoogle Workspaceアカウントを選んでください。" }, 403);
+  // Google側の確認済みGmailを、連携先のCognitoアカウントと照合する。
+  if (claims.email_verified !== true || !email.endsWith("@gmail.com")) {
+    return c.json({ error: "Google側で確認済みのGmailアカウントを選んでください。" }, 403);
   }
   if (email !== account.email) {
     return c.json({ error: "アプリにログイン中のメールアドレスと、Googleで選んだメールアドレスが一致しません。マイページ上部のメールアドレスを確認してください。" }, 403);
