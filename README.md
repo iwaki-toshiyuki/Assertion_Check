@@ -139,26 +139,24 @@ AIは、入力された対応を以下の3つの観点から分析します。
 
 | 技術 | 用途 |
 |---|---|
-| PostgreSQL 17 | ユーザー情報・分析履歴の保存、分析利用回数の管理 |
+| PostgreSQL | ユーザー情報・分析履歴の保存、分析利用回数の管理（ローカルはDocker、本番はRailway） |
 | Docker | ローカルDB環境 |
 | Node.js 24 | JavaScript実行環境 |
 | npm | パッケージ管理 |
 | Git / GitHub | ソースコード管理 |
 | GitHub Actions | CI/CD（品質チェック・本番環境への自動デプロイ） |
 
-### AWSサービス
+### 本番で利用するサービス
 
 | サービス | 用途 |
 |---|---|
 | AWS Amplify Hosting | Next.jsのホスティング |
 | Amazon API Gateway | APIリクエスト受付・JWT認証 |
 | AWS Lambda | Hono / TypeScriptの実行 |
-| Amazon RDS for PostgreSQL | ユーザー情報・分析履歴の保存、分析利用回数の管理 |
-| Amazon Cognito | ユーザー認証・JWTの発行 |
+| Railway PostgreSQL | ユーザー情報・分析履歴の保存、分析利用回数の管理 |
+| Amazon Cognito | メールとGoogleによるユーザー認証、JWTの発行 |
 | Amazon Bedrock | Claude Haiku 4.5によるAI分析 |
 | Amazon Route 53 | DNS・ドメイン管理 |
-| Amazon VPC | AWSリソースのネットワーク管理 |
-| VPC Endpoint | VPC内からBedrock・Secrets Managerへの接続 |
 | AWS Secrets Manager | DB接続情報などの機密情報管理 |
 | Amazon CloudWatch | ログ・監視 |
 | AWS IAM | AWSサービスへのアクセス権限管理 |
@@ -192,40 +190,33 @@ AIは、入力された対応を以下の3つの観点から分析します。
 
 ※実際にはCognitoによる認証をフロントエンドから実行し、バックエンドではJWTを検証します。
 
-### AWS本番環境
+### 本番環境
 
-AWS東京リージョン（ap-northeast-1）に本番環境を構築しています。
+AWS側のバックエンドは東京リージョン（ap-northeast-1）で稼働し、データベースにはRailway PostgreSQLを使用しています。
 
 主な構成は以下のとおりです。
 
-| 役割 | AWSサービス |
+| 役割 | サービス |
 |---|---|
 | フロントエンド | AWS Amplify Hosting |
 | API | Amazon API Gateway（HTTP API） |
-| バックエンド | AWS Lambda |
-| データベース | Amazon RDS for PostgreSQL |
+| バックエンド | AWS Lambda（Hono） |
+| データベース | Railway PostgreSQL |
 | 生成AI | Amazon Bedrock |
-| 認証 | Amazon Cognito |
-| DNS・ドメイン管理 | Amazon Route 53 |
+| 認証 | Amazon Cognito（メール・Google OAuth） |
+| DNS・ドメイン管理 | Amazon Route 53（assertion-check.com） |
+| DB認証情報 | AWS Secrets Manager |
 | ログ・監視 | Amazon CloudWatch |
 
 ### ネットワーク構成
 
-東京リージョン（ap-northeast-1）にVPCを構築し、LambdaとRDSをプライベートサブネットに配置しています。
+本番のAPI用LambdaはVPC外で実行し、Railway PostgreSQLの外部接続先にTLSで接続します。接続時にサーバー証明書を検証し、DB認証情報はAWS Secrets Managerから取得します。
 
-RDSにはSingle-AZ構成を採用しています。
-
-DBサブネットグループには、AZ 1aとAZ 1cのDB用サブネットを登録しています。
-
-AZ 1cのDB用サブネットはRDSの構成要件を満たすために用意したものであり、待機用RDSは配置していません。
-
-また、LambdaからBedrockやSecrets Managerへのアクセスには、VPC Endpointを利用しています。
-
-NAT Gatewayは設置せず、必要なAWSサービスへのプライベート接続を利用することで、コストを抑える構成としています。
+LambdaはAmazon BedrockとAWS Secrets Managerのリージョンエンドポイントを利用します。独自ドメインのDNSはRoute 53で管理し、Amplify Hostingに接続しています。
 
 ### 認証方式
 
-Amazon Cognitoを使用してユーザー認証を行っています。
+本番用のAmazon Cognitoユーザープールで、メールアドレスとパスワードによる認証、およびGoogle OAuthによる認証を行っています。
 
 JWTの検証方法は、ローカル環境と本番環境で異なります。
 
@@ -255,9 +246,22 @@ LambdaのErrorsおよびDurationについてCloudWatchアラームを設定し�
 
 また、AWS Budgetsを利用して、利用料金の増加を把握できるようにしています。
 
-### AWSアーキテクチャ図
+### 本番アーキテクチャ図
 
-![AWSアーキテクチャ図](./docs/images/aws-architecture.svg)
+```mermaid
+flowchart LR
+    Browser["ブラウザ"] -->|ページを取得| Amplify["Amplify Hosting · Next.js"]
+    Route53["Route 53 · assertion-check.com"] -. DNS .-> Amplify
+    Browser -->|ログイン・登録| Cognito["Amazon Cognito"]
+    Cognito <-->|OAuth| Google["Google"]
+    Browser -->|APIリクエスト・JWT| Gateway["API Gateway · HTTP API"]
+    Cognito -. JWTの発行元 .-> Gateway
+    Gateway --> Lambda["AWS Lambda · Hono"]
+    Lambda -->|TLS| Railway["Railway PostgreSQL"]
+    Lambda --> Bedrock["Amazon Bedrock"]
+    Lambda -->|DB認証情報| Secrets["AWS Secrets Manager"]
+    Lambda -->|ログ| CloudWatch["Amazon CloudWatch"]
+```
 
 ---
 
@@ -267,7 +271,7 @@ LambdaのErrorsおよびDurationについてCloudWatchアラームを設定し�
 
 Drizzle ORMを使用してテーブル定義とデータベース操作を管理しています。
 
-ローカル環境ではDocker上のPostgreSQLを使用し、本番環境ではAmazon RDS for PostgreSQLを利用しています。
+ローカル環境ではDocker上のPostgreSQLを使用し、本番環境ではRailway PostgreSQLを利用しています。本番のスキーマはDrizzleのマイグレーションで管理しています。
 
 ### ER図
 
@@ -740,11 +744,10 @@ MVPの主要機能およびAWS本番環境の構築・デプロイを完了し�
 - [x] 本日の残り分析可能回数の表示
 - [x] レスポンシブ対応
 
-#### AWS本番環境
+#### 本番環境
 
 - [x] AWS初期設定・コスト管理
-- [x] VPC・ネットワーク構築
-- [x] RDS PostgreSQL構築
+- [x] Railway PostgreSQLへの移行とLambdaからのTLS接続
 - [x] Amazon Bedrock設定
 - [x] Amazon Cognito本番環境構築
 - [x] AWS Lambda・API Gateway構築
