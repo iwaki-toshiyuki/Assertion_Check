@@ -27,9 +27,10 @@ export default function AuthPageLayout({
   return (
     <main className="flex min-h-dvh flex-1 flex-col bg-emerald-50 px-4 py-8 sm:px-6 sm:py-12">
       <div className={`mx-auto w-full ${introduction ? "max-w-xl" : "max-w-md"}`}>
-        <p className="mb-8 text-center text-2xl font-bold text-emerald-800">
-          🍀 アサーションCheck
-        </p>
+        <div className="mb-6 text-center sm:mb-8">
+          <p className="text-2xl font-bold text-emerald-800">🍀 アサーションCheck</p>
+          {guideAboveForm && <div className="mt-3"><AssertionGuideLink compact /></div>}
+        </div>
 
         <div className="space-y-6">
           {introduction}
@@ -39,7 +40,6 @@ export default function AuthPageLayout({
               <Title id="auth-title" className="text-xl font-bold text-emerald-900">{title}</Title>
               {description && <p className="mt-2 text-sm text-gray-800">{description}</p>}
             </header>
-            {guideAboveForm && <div className="mb-6"><AssertionGuideLink /></div>}
             {children}
           </section>
         </div>
