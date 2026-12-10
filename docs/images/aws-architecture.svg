@@ -27,7 +27,7 @@
 <path d="M412 354H610" fill="none" stroke="#46566a" stroke-width="1.6" stroke-dasharray="5 5" marker-end="url(#arrow)"/>
 <text x="512" y="343" text-anchor="middle" font-size="13" font-weight="400" fill="#172637">JWT検証</text>
 <path d="M670 354H896" fill="none" stroke="#46566a" stroke-width="1.6" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-<text x="858" y="342" text-anchor="middle" font-size="12" font-weight="400" fill="#172637">Google OAuth</text>
+<text x="866" y="315" text-anchor="middle" font-size="13" font-weight="400" fill="#172637">Google OAuth</text>
 <path d="M381 418V480" fill="none" stroke="#46566a" stroke-width="1.6" marker-end="url(#arrow)"/>
 <path d="M412 516H896" fill="none" stroke="#46566a" stroke-width="1.6" marker-end="url(#arrow)"/>
 <text x="720" y="504" text-anchor="middle" font-size="13" font-weight="400" fill="#172637">TLS接続</text>
