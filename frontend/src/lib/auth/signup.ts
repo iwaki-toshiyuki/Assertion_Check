@@ -31,3 +31,9 @@ export async function registerUser({
 
   return result;
 }
+// Cognito は Pre sign-up Lambda のエラーをラップして返す。
+export function isGoogleAccountAlreadyRegistered(error: unknown): boolean {
+  return error instanceof Error
+    && error.name === "UserLambdaValidationException"
+    && error.message.includes("GOOGLE_ACCOUNT_ALREADY_REGISTERED");
+}

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { signInWithGoogle } from "@/lib/auth/login";
 import GoogleAuthOption from "@/components/auth/GoogleAuthOption";
 import { useRouter } from "next/navigation";
-import { registerUser } from "@/lib/auth/signup";
+import { isGoogleAccountAlreadyRegistered, registerUser } from "@/lib/auth/signup";
 import PasswordInput from "@/components/auth/PasswordInput";
 
 // 新規登録フォームの表示・入力管理・送信処理を担当する
@@ -19,6 +19,7 @@ export default function SignUpForm() {
   // 登録処理の状態とエラーメッセージを管理する
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showGoogleLogin, setShowGoogleLogin] = useState(false);
 
   // 確認用パスワードと、不一致の場合のエラーメッセージを管理する。
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -33,6 +34,7 @@ export default function SignUpForm() {
 
     // 前回の送信時に表示したエラーをリセットする。
     setError("");
+    setShowGoogleLogin(false);
     setConfirmPasswordError("");
 
     // パスワードが一致しない場合は、登録処理を行わず確認欄へ移動する。
@@ -63,6 +65,12 @@ export default function SignUpForm() {
 
       setError("登録を完了できませんでした。もう一度お試しください。");
     } catch (error) {
+      if (isGoogleAccountAlreadyRegistered(error)) {
+        setShowGoogleLogin(true);
+        setError("このメールアドレスは登録済みです。Googleでログインしてください。");
+        return;
+      }
+
       // Cognitoから返されたエラーを画面に表示する
       setError(
         error instanceof Error
@@ -103,8 +111,8 @@ export default function SignUpForm() {
       )}
 
       <GoogleAuthOption
-        label="Googleで登録"
-        description="メールで登録済みの方は、既存アカウントでログインしてください。"
+        label={showGoogleLogin ? "Googleでログイン" : "Googleで登録"}
+        description={showGoogleLogin ? undefined : "メールで登録済みの方は、既存アカウントでログインしてください。"}
         disabled={isLoading}
         onClick={handleGoogleSignUp}
       />
@@ -147,7 +155,13 @@ export default function SignUpForm() {
           autoComplete="email"
           required
           value={email}
-          onChange={(event) => setEmail(event.target.value)}
+          onChange={(event) => {
+            setEmail(event.target.value);
+            if (showGoogleLogin) {
+              setShowGoogleLogin(false);
+              setError("");
+            }
+          }}
           className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-gray-900 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100"
         />
       </div>
