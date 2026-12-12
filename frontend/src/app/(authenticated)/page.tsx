@@ -35,6 +35,10 @@ export default function Home() {
           </Link>
         </div>
 
+      </div>
+
+      {/* PCなど幅の広い画面では、左に推移グラフ、右に検索欄と履歴一覧を並べる */}
+      <div className="mx-auto max-w-2xl lg:flex lg:max-w-5xl lg:items-start lg:gap-8">
         {/* 分析結果の推移 */}
         <AnalysisTrend />
 

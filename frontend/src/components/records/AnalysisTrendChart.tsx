@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { TrendRecord } from "@/types/records";
 
 // 履歴一覧の1ページあたりの件数。詳細画面から元のページへ戻るために使う。
-const RECORDS_PER_PAGE = 10;
+const RECORDS_PER_PAGE = 5;
 
 // 横書きの日付が重ならない、1回分の最小の幅（px）
 const MIN_COLUMN_WIDTH = 36;

@@ -14,7 +14,7 @@ records.get("/", async (c) => {
     const page = pageParam === undefined ? 1 : Number(pageParam);
 
     // 1ページあたりの表示件数
-    const limit = 10;
+    const limit = 5;
 
     // ページ番号が正の整数でない場合は400を返す
     if (!Number.isSafeInteger(page) || page <= 0) {
