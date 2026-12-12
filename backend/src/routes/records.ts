@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { findUserByCognitoSub } from "../db/users.js";
 import { findRecordsByUserId, findRecordByIdAndUserId, countRecordsByUserId, deleteRecordByIdAndUserId} from "../db/records.js";
+import { recordFiltersSchema } from "../schemas/records.js";
 import type { AuthEnv } from "../middleware/auth.js";
 
 const records = new Hono<AuthEnv>();
@@ -33,6 +34,20 @@ records.get("/", async (c) => {
       );
     }
 
+    // キーワード・傾向タイプ・期間の絞り込み条件を検証する
+    const filters = recordFiltersSchema.safeParse({
+      q: c.req.query("q"),
+      type: c.req.query("type"),
+      period: c.req.query("period"),
+    });
+
+    if (!filters.success) {
+      return c.json(
+        { error: "絞り込み条件が不正です" },
+        400,
+      );
+    }
+
     // JWT認証で取得したCognitoのユーザーIDを取得する
     const cognitoSub = c.get("cognitoSub");
 
@@ -52,14 +67,15 @@ records.get("/", async (c) => {
       });
     }
 
-    // ログインユーザーの分析履歴の総件数を取得する
-    const total = await countRecordsByUserId(user.id);
+    // 条件に合う分析履歴の総件数を取得する
+    const total = await countRecordsByUserId(user.id, filters.data);
 
     // 指定されたページの分析履歴を取得する
     const history = await findRecordsByUserId(
       user.id,
       page,
       limit,
+      filters.data,
     );
 
     // 総ページ数を計算する
