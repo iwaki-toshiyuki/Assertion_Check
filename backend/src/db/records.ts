@@ -1,13 +1,52 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, or, sql, type SQL } from "drizzle-orm";
 import { getDb } from "./client.js";
 import { records, analysisResults } from "./schema.js";
+import type { RecordFilters } from "../schemas/records.js";
+
+const { assertiveScore, aggressiveScore, nonAssertiveScore } = analysisResults;
+
+// 割合が一番高いタイプの条件。同じ割合で並んだ場合は、どちらのタイプにも含める。
+const typeConditions = {
+  assertive: sql`${assertiveScore} >= greatest(${aggressiveScore}, ${nonAssertiveScore})`,
+  aggressive: sql`${aggressiveScore} >= greatest(${assertiveScore}, ${nonAssertiveScore})`,
+  nonAssertive: sql`${nonAssertiveScore} >= greatest(${assertiveScore}, ${aggressiveScore})`,
+};
+
+const periodIntervals = { "1w": "7 days", "1m": "1 month", "3m": "3 months" };
+
+// 入力フォームが「困った場面」に自動で付ける見出しを除いた本文。
+// 見出しを含めると、「相手」で検索したときにすべての履歴が一致してしまう。
+const situationBody = sql`regexp_replace(${records.situation}, '^(相手の状況|自分の状況|相手|起きたこと)：', '', 'gn')`;
+
+// 所有者と絞り込み条件から、一覧と件数で共通の検索条件を作る
+function buildRecordConditions(userId: number, { q, type, period }: RecordFilters) {
+  const conditions: (SQL | undefined)[] = [eq(records.userId, userId)];
+
+  // 空白で区切られた言葉は、すべて含む履歴だけを対象にする
+  for (const word of q?.split(/\s+/).filter(Boolean) ?? []) {
+    // LIKEの特殊文字を、普通の文字として検索する
+    const pattern = `%${word.replace(/[\\%_]/g, "\\$&")}%`;
+    conditions.push(or(ilike(situationBody, pattern), ilike(records.response, pattern)));
+  }
+
+  if (type) {
+    conditions.push(typeConditions[type]);
+  }
+
+  if (period) {
+    conditions.push(gte(records.createdAt, sql`now() - ${periodIntervals[period]}::interval`));
+  }
+
+  return and(...conditions);
+}
 
 
-// 指定したユーザーの分析履歴をページ単位で取得する
+// 指定したユーザーの分析履歴を、条件で絞り込んでページ単位で取得する
 export async function findRecordsByUserId(
   userId: number,
   page: number,
   limit: number,
+  filters: RecordFilters = {},
 ) {
   const db = await getDb();
 
@@ -29,7 +68,7 @@ export async function findRecordsByUserId(
       analysisResults,
       eq(records.id, analysisResults.recordId),
     )
-    .where(eq(records.userId, userId))
+    .where(buildRecordConditions(userId, filters))
     .orderBy(desc(records.createdAt), desc(records.id))
     .limit(limit)
     .offset(offset);
@@ -71,8 +110,11 @@ export async function findRecordByIdAndUserId(
   return record;
 }
 
-// 指定したユーザーの分析履歴の総件数を取得する
-export async function countRecordsByUserId(userId: number) {
+// 指定したユーザーの分析履歴のうち、条件に合う総件数を取得する
+export async function countRecordsByUserId(
+  userId: number,
+  filters: RecordFilters = {},
+) {
   const db = await getDb();
 
   const [result] = await db
@@ -84,7 +126,7 @@ export async function countRecordsByUserId(userId: number) {
       analysisResults,
       eq(records.id, analysisResults.recordId),
     )
-    .where(eq(records.userId, userId));
+    .where(buildRecordConditions(userId, filters));
 
   return result.total;
 }

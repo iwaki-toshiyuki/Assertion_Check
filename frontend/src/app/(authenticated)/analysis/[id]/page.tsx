@@ -7,6 +7,7 @@ import { fetchAuthSession } from "aws-amplify/auth";
 import { env } from "@/lib/env";
 import { AnalysisResult } from "@/components/analysis/AnalysisResult";
 import AssertionGuideLink from "@/components/assertion/AssertionGuideLink";
+import { buildRecordQuery, readPage, readRecordFilters } from "@/lib/record-filters";
 import type { AnalysisRecordDetail } from "@/types/records";
 import type { AnalysisResultData } from "@/types/analysis";
 import DeleteRecordDialog from "@/components/records/DeleteRecordDialog";
@@ -16,19 +17,12 @@ export default function AnalysisHistoryDetailPage() {
   const params = useParams<{ id: string }>();
   const recordId = params.id;
 
-  // 履歴一覧で表示していたページ番号を取得する
-const searchParams = useSearchParams();
-const fromPageParam = searchParams.get("fromPage");
-
-// 不正なページ番号の場合は1ページ目に戻す
-const parsedPage = Number(fromPageParam);
-
-const fromPage =
-  fromPageParam !== null &&
-  Number.isSafeInteger(parsedPage) &&
-  parsedPage > 0
-    ? parsedPage
-    : 1;
+  // 履歴一覧で表示していたページ番号と絞り込み条件を、戻り先に引き継ぐ
+  const searchParams = useSearchParams();
+  const backHref = `/?${buildRecordQuery(
+    readPage(searchParams.get("fromPage")),
+    readRecordFilters(searchParams),
+  )}`;
 
   // APIから取得した分析履歴の詳細情報を管理する。
   const [record, setRecord] = useState<AnalysisRecordDetail | null>(null);
@@ -158,7 +152,7 @@ const fromPage =
 
       // 削除済みの詳細へ戻りにくくするため、現在の履歴を置き換える。
       // 画面遷移が終わるまでは削除中の状態を維持する。
-      router.replace(`/?page=${fromPage}`);
+      router.replace(backHref);
     } catch (error) {
       console.error("分析履歴の削除に失敗しました:", error);
 
@@ -177,7 +171,7 @@ const fromPage =
         {/* 履歴一覧へ戻るリンク */}
         <div className="mb-6">
           <Link
-            href={`/?page=${fromPage}`}
+            href={backHref}
             className="font-semibold text-emerald-700 hover:underline"
           >
             ← 履歴一覧に戻る

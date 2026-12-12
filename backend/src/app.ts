@@ -11,7 +11,10 @@ import records from "./routes/records";
 export const app = new Hono();
 
 // 共通ミドルウェア
-app.use(logger());
+// 検索キーワードには相談内容が含まれることがあるため、クエリパラメータはログに残さない
+app.use(logger((message, ...rest) => {
+  console.log(message.replace(/\?\S*/, ""), ...rest);
+}));
 app.use(cors({ origin: env.corsOrigin }));
 
 // ヘルスチェックAPI（認証不要）
