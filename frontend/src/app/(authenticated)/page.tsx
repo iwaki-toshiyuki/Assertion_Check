@@ -5,6 +5,7 @@ import Link from "next/link";
 import { fetchAuthSession } from "aws-amplify/auth";
 import { env } from "@/lib/env";
 import { RecordCard } from "@/components/records/RecordCard";
+import { AnalysisTrend } from "@/components/records/AnalysisTrend";
 import AssertionGuideLink from "@/components/assertion/AssertionGuideLink";
 import type {
   AnalysisRecord,
@@ -187,6 +188,9 @@ export default function Home() {
             新規作成
           </Link>
         </div>
+
+        {/* 分析結果の推移 */}
+        <AnalysisTrend />
 
         {/* 分析履歴一覧 */}
         <section>

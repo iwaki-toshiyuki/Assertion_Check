@@ -9,6 +9,12 @@ export type AnalysisRecord = {
   nonAssertiveScore: number;
 };
 
+// 推移グラフに使う、分析1件分のデータの型
+export type TrendRecord = Pick<
+  AnalysisRecord,
+  "id" | "createdAt" | "assertiveScore" | "aggressiveScore" | "nonAssertiveScore"
+>;
+
 // 分析履歴詳細APIから取得するデータの型
 export type AnalysisRecordDetail = AnalysisRecord & {
   feedback: string;

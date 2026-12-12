@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 // アサーションと3つのコミュニケーションタイプを説明する画面
 export default function AssertionGuidePage() {
   return (
@@ -27,7 +29,7 @@ export default function AssertionGuidePage() {
             <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-7 text-gray-800">
               <li>困った場面と、そのとき自分が取った対応を入力します。</li>
               <li>AIによる傾向の分析と、相手と自分を尊重する伝え方の例を読みます。</li>
-              <li>保存した分析履歴を見返し、次のコミュニケーションに活かします。</li>
+              <li>ホーム画面のグラフと分析履歴で変化を振り返り、次のコミュニケーションに活かします。</li>
             </ol>
           </section>
           {/* アサーションの概要 */}
@@ -147,6 +149,47 @@ export default function AssertionGuidePage() {
                 </p>
               </div>
             </div>
+          </section>
+
+          {/* 推移グラフの見方 */}
+          <section className="rounded-xl border border-emerald-100 bg-white p-5 shadow-sm sm:p-6">
+            <h2 className="text-lg font-bold text-emerald-900">
+              「分析結果の推移」グラフの見方
+            </h2>
+
+            <p className="mt-4 text-sm leading-7 text-gray-800">
+              ホーム画面では、直近20件の分析結果を折れ線グラフで振り返れます。
+              3つのタイプの割合が、分析を重ねるごとにどう変わったかを確認できます。
+            </p>
+
+            <figure className="mt-5">
+              <Image
+                src="/analysis-trend-example.webp"
+                width={576}
+                height={696}
+                alt="分析結果の推移グラフの例。6回の分析で、アサーティブの割合が30%から70%に増え、アグレッシブは30%から10%、ノンアサーティブは40%から20%に減っている。"
+                className="mx-auto h-auto w-full max-w-72"
+                unoptimized
+              />
+              <figcaption className="mt-2 text-center text-xs text-gray-700">
+                グラフの表示例（数値は見本です）
+              </figcaption>
+            </figure>
+
+            <ul className="mt-5 list-disc space-y-3 pl-5 text-sm leading-7 text-gray-800">
+              <li>左が古い分析、右が新しい分析です。画面に入りきらないときは、横にスクロールすると前の分析も見られます。</li>
+              <li>
+                緑の太い線がアサーティブ、オレンジの線がアグレッシブ、青の線がノンアサーティブの割合です。
+              </li>
+              <li>
+                グラフを押すと、その回の日付と割合が下に表示されます。「詳細を見る」から、フィードバックや改善例も読み返せます。
+              </li>
+            </ul>
+
+            <p className="mt-4 text-sm leading-7 text-gray-800">
+              割合は、入力した場面や書き方によっても変わります。
+              1回ごとの上下は気にしすぎず、全体の流れを見る目安として使ってください。
+            </p>
           </section>
 
           {/* まとめ */}

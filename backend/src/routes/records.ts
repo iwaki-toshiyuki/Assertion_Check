@@ -86,6 +86,42 @@ records.get("/", async (c) => {
   }
 });
 
+// 推移グラフに表示する件数
+const TREND_LIMIT = 20;
+
+// 推移グラフ用に、直近の分析履歴を新しい順に取得する。
+// 「/:id」より先に定義し、「trend」が履歴IDとして扱われないようにする。
+records.get("/trend", async (c) => {
+  try {
+    const user = await findUserByCognitoSub(c.get("cognitoSub"));
+
+    // DBにユーザーが存在しない場合は空の一覧を返す
+    if (!user) {
+      return c.json({ records: [] });
+    }
+
+    const recentRecords = await findRecordsByUserId(user.id, 1, TREND_LIMIT);
+
+    // グラフに使わない相談内容は返さない
+    return c.json({
+      records: recentRecords.map((record) => ({
+        id: record.id,
+        createdAt: record.createdAt,
+        assertiveScore: record.assertiveScore,
+        aggressiveScore: record.aggressiveScore,
+        nonAssertiveScore: record.nonAssertiveScore,
+      })),
+    });
+  } catch (error) {
+    console.error("分析結果の推移の取得に失敗しました:", error);
+
+    return c.json(
+      { error: "分析結果の推移の取得中にエラーが発生しました" },
+      500,
+    );
+  }
+});
+
 // 指定された分析履歴の詳細を取得する
 records.get("/:id", async (c) => {
   try {
