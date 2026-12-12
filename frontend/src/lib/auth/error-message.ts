@@ -1,4 +1,4 @@
-type AuthAction = "login" | "signUp" | "confirmSignUp";
+type AuthAction = "login" | "signUp" | "confirmSignUp" | "resendCode";
 
 const invalidCredentials = "メールアドレスまたはパスワードが正しくありません。";
 const tooManyAttempts = "試行回数が上限に達しました。しばらく時間をおいてから、もう一度お試しください。";
@@ -29,10 +29,15 @@ const actionMessages: Record<AuthAction, Record<string, string>> = {
   },
   confirmSignUp: {
     CodeMismatchException: "確認コードが正しくありません。メールに記載されたコードを確認してください。",
-    ExpiredCodeException: "確認コードが無効か、有効期限が切れています。",
+    ExpiredCodeException: "確認コードが無効か、有効期限が切れています。「確認コードを再送」から新しいコードを受け取ってください。",
     InvalidParameterException: "確認コードの形式が正しくありません。",
     NotAuthorizedException: "メール認証を完了できませんでした。すでに認証済みの場合は、ログインしてください。",
     AliasExistsException: "このメールアドレスは、別のアカウントですでに使われています。",
+  },
+  resendCode: {
+    // Cognitoは、認証済みのアカウントへの再送をこのエラーで拒否する
+    InvalidParameterException: "確認コードを再送できませんでした。すでに認証済みの場合は、ログインしてください。",
+    CodeDeliveryFailureException: "確認コードを送信できませんでした。メールアドレスを確認してください。",
   },
 };
 
@@ -40,6 +45,7 @@ const fallbackMessages: Record<AuthAction, string> = {
   login: "ログインに失敗しました。時間をおいて、もう一度お試しください。",
   signUp: "新規登録に失敗しました。時間をおいて、もう一度お試しください。",
   confirmSignUp: "メール認証に失敗しました。時間をおいて、もう一度お試しください。",
+  resendCode: "確認コードを再送できませんでした。時間をおいて、もう一度お試しください。",
 };
 
 // Cognitoの英語のエラーを、画面に表示する日本語の文言に変換する

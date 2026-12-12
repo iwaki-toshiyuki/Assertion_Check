@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { confirmUserSignUp } from "@/lib/auth/confirm-signup";
 import { autoLoginUser } from "@/lib/auth/auto-login";
 import { getAuthErrorMessage } from "@/lib/auth/error-message";
+import { resendConfirmationCode } from "@/lib/auth/resend-code";
 import { syncDbUser } from "@/lib/api/users";
 
 // メール認証フォームの表示・入力管理・送信処理を担当する
@@ -20,12 +21,19 @@ export default function ConfirmSignUpForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // 確認コードの再送処理の状態と、完了メッセージを管理する
+  const [isResending, setIsResending] = useState(false);
+  const [resendMessage, setResendMessage] = useState("");
+
   // メール認証ボタンを押したときの処理
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    if (isLoading || isResending) return;
+
     setIsLoading(true);
     setError("");
+    setResendMessage("");
 
     try {
     // Cognitoに確認コードを送信する
@@ -80,6 +88,26 @@ export default function ConfirmSignUpForm() {
   }
 };
 
+  // 確認コードを再送し、古いコードの入力を消す
+  const handleResend = async () => {
+    if (isLoading || isResending) return;
+
+    setIsResending(true);
+    setError("");
+    setResendMessage("");
+
+    try {
+      await resendConfirmationCode(email);
+      setConfirmationCode("");
+      setResendMessage("確認コードを再送しました。メールに届いた新しいコードを入力してください。");
+    } catch (error) {
+      console.error("確認コードの再送に失敗しました:", error);
+      setError(getAuthErrorMessage(error, "resendCode"));
+    } finally {
+      setIsResending(false);
+    }
+  };
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* 認証対象のメールアドレス */}
@@ -129,13 +157,33 @@ export default function ConfirmSignUpForm() {
         </p>
       )}
 
+      {/* 再送の完了メッセージ */}
+      {resendMessage && (
+        <p
+          role="status"
+          className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+        >
+          {resendMessage}
+        </p>
+      )}
+
       {/* メール認証ボタン */}
       <button
         type="submit"
-        disabled={isLoading || !email}
+        disabled={isLoading || isResending || !email}
         className="w-full rounded-lg bg-emerald-600 px-4 py-3 font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-gray-300"
       >
         {isLoading ? "認証中..." : "メール認証"}
+      </button>
+
+      {/* 確認コードの再送ボタン */}
+      <button
+        type="button"
+        onClick={handleResend}
+        disabled={isLoading || isResending || !email}
+        className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 font-semibold text-gray-900 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {isResending ? "再送中..." : "確認コードを再送"}
       </button>
     </form>
   );
