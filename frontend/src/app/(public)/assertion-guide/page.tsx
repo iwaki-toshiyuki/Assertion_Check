@@ -166,8 +166,8 @@ export default function AssertionGuidePage() {
               <Image
                 src="/analysis-trend-example.webp"
                 width={576}
-                height={704}
-                alt="分析結果の推移グラフの例。8回の分析で、アサーティブの割合が30%から70%に増え、アグレッシブは30%から10%、ノンアサーティブは40%から20%に減っている。"
+                height={696}
+                alt="分析結果の推移グラフの例。6回の分析で、アサーティブの割合が30%から70%に増え、アグレッシブは30%から10%、ノンアサーティブは40%から20%に減っている。"
                 className="mx-auto h-auto w-full max-w-72"
                 unoptimized
               />
@@ -177,7 +177,7 @@ export default function AssertionGuidePage() {
             </figure>
 
             <ul className="mt-5 list-disc space-y-3 pl-5 text-sm leading-7 text-gray-800">
-              <li>左が古い分析、右が新しい分析です。</li>
+              <li>左が古い分析、右が新しい分析です。画面に入りきらないときは、横にスクロールすると前の分析も見られます。</li>
               <li>
                 緑の太い線がアサーティブ、オレンジの線がアグレッシブ、青の線がノンアサーティブの割合です。
               </li>
