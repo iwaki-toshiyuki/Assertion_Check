@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { confirmUserSignUp } from "@/lib/auth/confirm-signup";
 import { autoLoginUser } from "@/lib/auth/auto-login";
+import { getAuthErrorMessage } from "@/lib/auth/error-message";
 import { syncDbUser } from "@/lib/api/users";
 
 // メール認証フォームの表示・入力管理・送信処理を担当する
@@ -69,12 +70,10 @@ export default function ConfirmSignUpForm() {
     // 自動ログインできなかった場合は通常のログイン画面へ移動する
     router.replace("/login");
   } catch (error) {
-    // メール認証処理のエラーを画面に表示する
-    setError(
-      error instanceof Error
-        ? error.message
-        : "メール認証に失敗しました。",
-    );
+    console.error("メール認証に失敗しました:", error);
+
+    // メール認証処理のエラーを日本語にして画面に表示する
+    setError(getAuthErrorMessage(error, "confirmSignUp"));
   } finally {
     // 認証処理の終了後、ローディング状態を解除する
     setIsLoading(false);

@@ -25,12 +25,10 @@ export default function LogoutButton() {
       router.replace("/login");
       router.refresh();
     } catch (error) {
+      console.error("ログアウトに失敗しました:", error);
+
       // ログアウトに失敗した場合はエラーを表示する
-      setError(
-        error instanceof Error
-          ? error.message
-          : "ログアウトに失敗しました。",
-      );
+      setError("ログアウトに失敗しました。もう一度お試しください。");
     } finally {
       // ログアウト処理の終了後、ローディング状態を解除する
       setIsLoading(false);
