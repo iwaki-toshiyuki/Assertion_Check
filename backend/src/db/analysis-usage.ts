@@ -43,9 +43,10 @@ async function countTodayUsage(
 
 // AI分析の実行枠を1回分確保する
 // 同じユーザーの同時リクエストを行ロックで順番に処理する
+// 確保した利用履歴のIDを返し、上限に達している場合はnullを返す
 export async function consumeAnalysisQuota(
   userId: number,
-): Promise<boolean> {
+): Promise<number | null> {
   const db = await getDb();
 
   return db.transaction(async (tx) => {
@@ -60,16 +61,28 @@ export async function consumeAnalysisQuota(
     const usedCount = await countTodayUsage(tx, userId);
 
     if (usedCount >= DAILY_ANALYSIS_LIMIT) {
-      return false;
+      return null;
     }
 
     // AI分析の実行枠を確保した履歴を追加する
-    await tx.insert(analysisUsage).values({
-      userId,
-    });
+    const [usage] = await tx
+      .insert(analysisUsage)
+      .values({ userId })
+      .returning({ id: analysisUsage.id });
 
-    return true;
+    if (!usage) {
+      throw new Error("分析実行枠の確保に失敗しました");
+    }
+
+    return usage.id;
   });
+}
+
+// 確保したAI分析の実行枠を取り消し、利用回数を1回分戻す
+export async function releaseAnalysisQuota(usageId: number): Promise<void> {
+  const db = await getDb();
+
+  await db.delete(analysisUsage).where(eq(analysisUsage.id, usageId));
 }
 
 // 指定ユーザーの本日の分析利用状況を取得する

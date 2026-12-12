@@ -4,7 +4,12 @@ import { analyzeCommunication } from "../services/analysis";
 import { saveAnalysis } from "../services/analysis-save";
 import { findUserByCognitoSub } from "../db/users.js";
 import type { AuthEnv } from "../middleware/auth";
-import { consumeAnalysisQuota, getAnalysisUsage, } from "../db/analysis-usage.js";
+import { BedrockRequestError } from "../services/bedrock";
+import {
+  consumeAnalysisQuota,
+  getAnalysisUsage,
+  releaseAnalysisQuota,
+} from "../db/analysis-usage.js";
 
 const analysis = new Hono<AuthEnv>();
 
@@ -85,9 +90,9 @@ analysis.post("/", async (c) => {
     }
 
     // Bedrockを呼び出す前に、当日の分析実行枠を1回分確保する
-    const canAnalyze = await consumeAnalysisQuota(user.id);
+    const usageId = await consumeAnalysisQuota(user.id);
 
-    if (!canAnalyze) {
+    if (usageId === null) {
       return c.json(
         {
           error: "本日の分析回数の上限（10回）に達しました。明日以降に再度お試しください。",
@@ -97,7 +102,19 @@ analysis.post("/", async (c) => {
     }
 
     // 検証済みの入力内容を使ってBedrockで分析する
-    const analysisResult = await analyzeCommunication(result.data);
+    const analysisResult = await analyzeCommunication(result.data).catch(
+      async (error: unknown) => {
+        // AIを呼び出せなかった場合だけ、利用回数を戻す。
+        // 回答後の失敗も戻すと、不正な回答を誘導して上限なくAIを呼び出せてしまう。
+        if (error instanceof BedrockRequestError) {
+          await releaseAnalysisQuota(usageId).catch((releaseError: unknown) => {
+            console.error("分析回数を戻せませんでした:", releaseError);
+          });
+        }
+
+        throw error;
+      },
+    );
 
     // 分析内容と分析結果をPostgreSQLに保存し、保存したレコードIDを取得する
     const { recordId } = await saveAnalysis({
