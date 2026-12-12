@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { loginUser, signInWithGoogle } from "@/lib/auth/login";
 import { DisplayNameRequiredError, syncDbUser } from "@/lib/api/users";
 import { fetchCurrentUser } from "@/lib/auth/current-user";
+import { getAuthErrorMessage } from "@/lib/auth/error-message";
 import PasswordInput from "@/components/auth/PasswordInput";
 
 type AuthStatus = "checking" | "signedOut" | "needsDisplayName" | "syncing" | "syncError" | "redirecting" | "authError";
@@ -164,11 +165,7 @@ export default function LoginForm() {
     } catch (error) {
       console.error("ログインに失敗しました:", error);
 
-      setError(
-        error instanceof Error
-          ? error.message
-          : "ログインに失敗しました。",
-      );
+      setError(getAuthErrorMessage(error, "login"));
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);

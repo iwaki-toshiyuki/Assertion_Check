@@ -5,6 +5,7 @@ import { signInWithGoogle } from "@/lib/auth/login";
 import GoogleAuthOption from "@/components/auth/GoogleAuthOption";
 import { useRouter } from "next/navigation";
 import { isGoogleAccountAlreadyRegistered, registerUser } from "@/lib/auth/signup";
+import { getAuthErrorMessage } from "@/lib/auth/error-message";
 import PasswordInput from "@/components/auth/PasswordInput";
 
 // 新規登録フォームの表示・入力管理・送信処理を担当する
@@ -71,12 +72,10 @@ export default function SignUpForm() {
         return;
       }
 
-      // Cognitoから返されたエラーを画面に表示する
-      setError(
-        error instanceof Error
-          ? error.message
-          : "新規登録に失敗しました。",
-      );
+      console.error("新規登録に失敗しました:", error);
+
+      // Cognitoから返されたエラーを日本語にして画面に表示する
+      setError(getAuthErrorMessage(error, "signUp"));
     } finally {
       // 成功・失敗にかかわらずローディング状態を解除する
       setIsLoading(false);

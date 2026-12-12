@@ -7,10 +7,13 @@ import { env } from "@/lib/env";
 const stateKey = "assertion-check.google-link-state";
 type LinkStatus = "disabled" | "linked" | "available" | "ineligible";
 
+// 画面にそのまま表示できる日本語のエラー。通信やSDKの英語のエラーと区別する。
+class LinkError extends Error {}
+
 async function linkRequest<T>(path = "", body?: object): Promise<T> {
   const session = await fetchAuthSession();
   const accessToken = session.tokens?.accessToken?.toString();
-  if (!accessToken) throw new Error("メールアドレスとパスワードでログインし直してください。");
+  if (!accessToken) throw new LinkError("メールアドレスとパスワードでログインし直してください。");
 
   const response = await fetch(`${env.apiBaseUrl}/api/users/me/google-link${path}`, {
     method: body ? "POST" : "GET",
@@ -23,7 +26,7 @@ async function linkRequest<T>(path = "", body?: object): Promise<T> {
   });
   if (!response.ok) {
     const data = await response.json().catch(() => null);
-    throw new Error(data?.error || "Google連携を確認できませんでした。時間をおいてお試しください。");
+    throw new LinkError(data?.error || "Google連携を確認できませんでした。時間をおいてお試しください。");
   }
   return response.json();
 }
@@ -45,7 +48,7 @@ async function loadLinkStatus() {
         const { status } = await linkRequest<{ status: LinkStatus }>("/finish", { code, state });
         return { status, message: "" };
       } catch (error) {
-        message = error instanceof Error ? error.message : "Google連携に失敗しました。";
+        message = error instanceof LinkError ? error.message : "Google連携に失敗しました。";
       }
     } else {
       message = "Google連携が完了しませんでした。必要に応じて、もう一度お試しください。";
@@ -82,12 +85,12 @@ export default function GoogleAccountLink() {
     try {
       const { url, state } = await linkRequest<{ url: string; state: string }>("/start", {});
       if (new URL(url).origin !== "https://accounts.google.com") {
-        throw new Error("Googleの認証画面を開けませんでした。");
+        throw new LinkError("Googleの認証画面を開けませんでした。");
       }
       sessionStorage.setItem(stateKey, state);
       window.location.assign(url);
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Google連携を開始できませんでした。");
+      setError(error instanceof LinkError ? error.message : "Google連携を開始できませんでした。");
       setBusy(false);
     }
   }
