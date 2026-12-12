@@ -127,7 +127,7 @@ export function RecordHistory() {
   };
 
   return (
-    <section>
+    <section className="lg:min-w-0 lg:flex-1">
       <h2 className="mb-4 text-xl font-bold text-gray-800">
         分析履歴
       </h2>

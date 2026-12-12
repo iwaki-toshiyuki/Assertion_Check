@@ -53,7 +53,7 @@ export function AnalysisTrend() {
   if (records?.length === 0) return null;
 
   return (
-    <section className="mb-8">
+    <section className="mb-8 lg:sticky lg:top-8 lg:mb-0 lg:w-1/2 lg:shrink-0">
       <h2 className="mb-4 text-xl font-bold text-gray-800">分析結果の推移</h2>
 
       {hasError ? (
