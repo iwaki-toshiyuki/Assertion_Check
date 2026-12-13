@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { updateUserAttributes } from "aws-amplify/auth";
 import GoogleAuthOption from "@/components/auth/GoogleAuthOption";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { loginUser, signInWithGoogle } from "@/lib/auth/login";
 import { DisplayNameRequiredError, syncDbUser } from "@/lib/api/users";
@@ -28,6 +29,9 @@ export default function LoginForm() {
   const [error, setError] = useState("");
   const [linkAfterLogin, setLinkAfterLogin] = useState(false);
 
+  // パスワード再設定の完了メッセージを管理する
+  const [notice, setNotice] = useState("");
+
   // 二重送信を防止する
   const isSubmittingRef = useRef(false);
 
@@ -47,6 +51,9 @@ export default function LoginForm() {
         if (!user) {
           // Cognitoが認証を拒否した場合も、戻り先で次に取れる操作を案内する。
           const query = new URLSearchParams(window.location.search);
+          if (query.get("passwordReset") === "done") {
+            setNotice("パスワードを再設定しました。新しいパスワードでログインしてください。");
+          }
           if (query.has("error")) {
             const description = query.get("error_description") ?? "";
             if (description.includes("Sign in with email first to request Google account linking.")) {
@@ -131,6 +138,7 @@ export default function LoginForm() {
     isSubmittingRef.current = true;
     setIsSubmitting(true);
     setError("");
+    setNotice("");
 
     try {
       // Cognitoにログインをリクエストする
@@ -309,6 +317,16 @@ export default function LoginForm() {
         </p>
       )}
 
+      {/* パスワード再設定の完了メッセージ */}
+      {notice && (
+        <p
+          role="status"
+          className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+        >
+          {notice}
+        </p>
+      )}
+
       <GoogleAuthOption
         label="Googleでログイン"
         disabled={isSubmitting}
@@ -354,6 +372,16 @@ export default function LoginForm() {
         onChange={setPassword}
         autoComplete="current-password"
       />
+
+      {/* パスワードを忘れた場合の再設定画面へのリンク */}
+      <p className="-mt-2 text-right text-sm">
+        <Link
+          href="/password-reset"
+          className="font-semibold text-emerald-700 hover:underline"
+        >
+          パスワードをお忘れの方
+        </Link>
+      </p>
 
       {/* ログインボタン */}
       <button
