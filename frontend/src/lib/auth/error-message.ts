@@ -1,4 +1,10 @@
-type AuthAction = "login" | "signUp" | "confirmSignUp" | "resendCode";
+type AuthAction =
+  | "login"
+  | "signUp"
+  | "confirmSignUp"
+  | "resendCode"
+  | "resetPassword"
+  | "confirmResetPassword";
 
 const invalidCredentials = "メールアドレスまたはパスワードが正しくありません。";
 const tooManyAttempts = "試行回数が上限に達しました。しばらく時間をおいてから、もう一度お試しください。";
@@ -18,7 +24,7 @@ const actionMessages: Record<AuthAction, Record<string, string>> = {
     NotAuthorizedException: invalidCredentials,
     UserNotFoundException: invalidCredentials,
     InvalidParameterException: invalidCredentials,
-    PasswordResetRequiredException: "パスワードの再設定が必要です。",
+    PasswordResetRequiredException: "パスワードの再設定が必要です。「パスワードをお忘れの方」から再設定してください。",
     UserAlreadyAuthenticatedException: "すでにログインしています。ページを再読み込みしてください。",
   },
   signUp: {
@@ -39,6 +45,20 @@ const actionMessages: Record<AuthAction, Record<string, string>> = {
     InvalidParameterException: "確認コードを再送できませんでした。すでに認証済みの場合は、ログインしてください。",
     CodeDeliveryFailureException: "確認コードを送信できませんでした。メールアドレスを確認してください。",
   },
+  resetPassword: {
+    // Cognitoは、メール認証が済んでいないアカウントやGoogleのみのアカウントをこのエラーで拒否する
+    InvalidParameterException: "このアカウントではパスワードを再設定できません。メール認証が済んでいるか、Googleでログインできないかをご確認ください。",
+    NotAuthorizedException: "このアカウントではパスワードを再設定できません。",
+    CodeDeliveryFailureException: "確認コードを送信できませんでした。メールアドレスを確認してください。",
+  },
+  confirmResetPassword: {
+    CodeMismatchException: "確認コードが正しくありません。メールに記載されたコードを確認してください。",
+    ExpiredCodeException: "確認コードが無効か、有効期限が切れています。「確認コードを再送」から新しいコードを受け取ってください。",
+    InvalidPasswordException: "パスワードは8文字以上で、大文字・小文字・数字・記号を含めてください。",
+    InvalidParameterException: "入力内容の形式が正しくありません。確認コードとパスワードを確認してください。",
+    // 未登録のメールアドレスでも、コード誤りと同じ文言にして登録の有無を推測されないようにする
+    UserNotFoundException: "確認コードが正しくありません。メールに記載されたコードを確認してください。",
+  },
 };
 
 const fallbackMessages: Record<AuthAction, string> = {
@@ -46,6 +66,8 @@ const fallbackMessages: Record<AuthAction, string> = {
   signUp: "新規登録に失敗しました。時間をおいて、もう一度お試しください。",
   confirmSignUp: "メール認証に失敗しました。時間をおいて、もう一度お試しください。",
   resendCode: "確認コードを再送できませんでした。時間をおいて、もう一度お試しください。",
+  resetPassword: "確認コードを送信できませんでした。時間をおいて、もう一度お試しください。",
+  confirmResetPassword: "パスワードを再設定できませんでした。時間をおいて、もう一度お試しください。",
 };
 
 // Cognitoの英語のエラーを、画面に表示する日本語の文言に変換する
