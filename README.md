@@ -12,6 +12,17 @@ https://assertion-check.com
 
 > **一般公開の再開に向けて、本番環境で動作確認を進めています。**
 
+### スクリーンショット
+
+**ホーム画面**：分析結果の推移グラフと、検索できる分析履歴を表示します。
+
+![ホーム画面](./docs/images/assertion-check-screenshot/assertion-check-home.jpg)
+
+| 入力画面 | 分析結果画面 |
+|---|---|
+| ![入力画面](./docs/images/assertion-check-screenshot/assertion-check-form.jpg) | ![分析結果画面](./docs/images/assertion-check-screenshot/assertion-check-result.jpg) |
+| 困った場面と取った対応を入力します。 | AIが3つのタイプの割合、フィードバック、改善例を返します。 |
+
 ### 開発状況
 
 MVPの主要機能を実装し、AWS本番環境にデプロイしました。
