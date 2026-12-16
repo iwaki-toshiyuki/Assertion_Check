@@ -1,11 +1,11 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { homedir } from 'node:os';
+
 import { stripVTControlCharacters } from 'node:util';
 import { createRequire } from 'node:module';
 
-const kit = process.env.PLAYWRIGHT_KIT || join(homedir(),'Documents/Codex/2026-12-16/new-chat/outputs/playwright-kit');
+const kit = process.env.PLAYWRIGHT_KIT || join(import.meta.dirname,'../e2e/runner');
 const next = createRequire(import.meta.url).resolve('next/dist/bin/next');
 const server = spawn(process.execPath,[next,'dev',...process.argv.slice(2)],{stdio:['inherit','pipe','inherit']});
 let watcher;
@@ -17,7 +17,7 @@ server.stdout.on('data',chunk=>{
   const port=output.match(/Local:\s+https?:\/\/[^\s/]+?:(\d+)\s/)?.[1];
   if(!port || !/Ready in/i.test(output)) return;
   if(!existsSync(join(kit,'watch.mjs')) || !existsSync(join(kit,'node_modules/playwright/cli.js'))){
-    console.warn('Playwright kit unavailable. Set PLAYWRIGHT_KIT to its directory.');
+    console.warn('テスト準備には frontend で npm ci --prefix e2e/runner と npm run browser --prefix e2e/runner を実行してください。');
     output='';
     return;
   }

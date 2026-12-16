@@ -1,6 +1,20 @@
 # READMEのMVP機能に対応する自動テスト
 
-frontend で npm run dev を実行すると、開発サーバーの起動後に共通Playwrightキットが監視を開始します。停止は Control+C、監視なしは npm run dev:only です。frontend と backend の依存パッケージが必要です。テストの登録は共通キットの tests/assertion/features.spec.ts が行います。別PCでは共通キットを用意して PLAYWRIGHT_KIT と targets.json の root を設定してください。
+## 初回準備
+
+Node.js 24 と npm を使用します。リポジトリのルートで次を実行してください。環境変数はルートREADMEの手順に沿って frontend/.env.local に設定します。公開画面テストにはGoogleログインの設定も必要です。
+
+```sh
+npm ci --prefix backend
+npm ci --prefix frontend
+npm ci --prefix frontend/e2e/runner
+npm run browser --prefix frontend/e2e/runner
+npm run dev --prefix frontend
+```
+
+開発サーバーの起動後、初回とソース変更時にテストを実行します。停止は Control+C です。監視なしの場合は npm run dev:only --prefix frontend を使い、別ターミナルから npm test --prefix frontend/e2e/runner で単発実行できます。単発実行の既定は http://localhost:3000/login です。変更する場合は TEST_LOGIN_URL を指定します。監視と単発実行は同じレポートに書き込むため同時に起動しないでください。
+
+npm run report --prefix frontend/e2e/runner で直近のHTMLレポートを表示します。PLAYWRIGHT_KIT は従来の共通キットを明示的に使用する場合に限り設定します。テスト用のブラウザは runner 内の node_modules に配置するため、runner の npm ci 後はブラウザのインストールも再実行します。
 
 | READMEの機能 | 確認する内容 | 実行環境 |
 |---|---|---|
