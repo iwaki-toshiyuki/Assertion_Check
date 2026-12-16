@@ -1,8 +1,11 @@
+// ソースの追加・変更・削除を検知し、Playwrightを自動で再実行する。
 import { readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { spawn } from 'node:child_process';
 const target = { root:resolve('../..'), name:'assertion' };
+// テスト自身が生成するファイルを除外して、実行が繰り返されるのを防ぐ。
 const skip = new Set(['node_modules','dist','build','coverage','test-results','playwright-report','vendor','out']);
+// 監視対象のパスと更新時刻を集め、前回の一覧との差を検出できるようにする。
 function snapshot(dir, entries=[]) {
   for (const item of readdirSync(dir,{withFileTypes:true})) {
     const path = join(dir,item.name);
@@ -13,6 +16,7 @@ function snapshot(dir, entries=[]) {
   }
   return entries;
 }
+// 画面のほかにAPIの実装とDBマイグレーションも監視する。
 const roots = [target.root];
 if (target.name === 'assertion') {
   roots.push(resolve(target.root,'../backend/src'),resolve(target.root,'../backend/drizzle'));
@@ -20,6 +24,7 @@ if (target.name === 'assertion') {
 const state = () => JSON.stringify(roots.map(dir=>snapshot(dir)));
 let child;
 let previous=state(), running=false, pending=false;
+// 実行中に複数回保存されても、終了後にまとめて1回だけ再実行する。
 function run(){
   if(running){pending=true;return}
   running=true; pending=false;
@@ -29,6 +34,7 @@ function run(){
     if(pending) run()
   });
 }
+// 起動時に一度実行し、その後は1秒ごとに変更を調べる。
 run();
 setInterval(()=>{
   try {
@@ -36,6 +42,7 @@ setInterval(()=>{
     if(next!==previous){previous=next;run()}
   } catch(e){console.error(e.message)}
 },1000);
+// 監視を停止するときは実行中のテストにも終了を通知する。
 for (const signal of ['SIGTERM','SIGINT']) process.once(signal,()=>{
   child?.kill('SIGTERM');
   process.exit(0);

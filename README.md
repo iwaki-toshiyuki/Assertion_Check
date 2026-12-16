@@ -652,7 +652,8 @@ http://localhost:3000
 
 | コマンド | 内容 |
 |---|---|
-| `npm run dev` | 開発サーバー起動 |
+| `npm run dev` | 開発サーバーを起動し、初回準備済みの場合は自動テストも開始（7-12参照） |
+| `npm run dev:only` | 開発サーバーのみ起動 |
 | `npm run lint` | ESLintによるコードチェック |
 | `npm run type-check` | TypeScriptの型チェック |
 | `npm run build` | 本番ビルド |
@@ -704,6 +705,66 @@ CIが成功した後、GitHub ActionsからAWS本番環境へのデプロイを�
 これにより、`main` ブランチへの変更を本番環境へ反映できるようにしています。
 
 AWSへの認証にはOIDCを利用し、GitHub Actionsに長期有効なAWSアクセスキーを保存しない構成としています。
+
+### 7-12. Playwrightによるローカル自動テスト
+
+2026年12月16日に、コミット `6dae434` のテストを実行し、**全33件が成功しました（失敗0件、スキップ0件）。**
+
+| 対象 | 主な確認内容 |
+|---|---|
+| 公開画面 | ChromiumでPC幅（1280px）とスマホ幅（390px）の横はみ出し、入力欄、ブラウザエラーを確認 |
+| 認証 | 入力チェック、未ログイン時の画面遷移、模擬認証での登録・ログイン・ログアウト |
+| 画面とAPIの結合 | 分析の送信、保存結果の再表示、履歴の削除、通信失敗後の再試行 |
+| APIとDB | 日本時間での1日10回の上限、履歴のページ送り、保存失敗時のロールバック |
+
+自動テストでは認証とAIの応答をテスト用に置き換え、保存・削除には一時DB（PGlite）を使用します。
+別途、メール認証とGoogle認証の両方で、新規登録・ログイン・ログアウトを実アカウントで手動確認しました。既存アカウントへのGoogle連携は模擬APIでのみ確認しています。
+
+#### 初回準備
+
+Node.js 24とnpmを使用します。7-5に沿って `frontend/.env.local` にCognitoとGoogleログインの設定を用意してください。
+以下のコマンドはすべて**リポジトリのルート**で実行します。
+
+```bash
+npm ci --prefix backend
+npm ci --prefix frontend
+npm ci --prefix frontend/e2e/runner
+npm run browser --prefix frontend/e2e/runner
+```
+
+7-4で依存パッケージをインストール済みの場合は、最後の2行だけ実行します。ランナーの `npm ci` をやり直した場合は、ブラウザも再インストールしてください。
+
+#### 開発中に自動実行する
+
+```bash
+npm run dev --prefix frontend
+```
+
+開発サーバーの起動後に全件を実行します。その後は `frontend`、`backend/src`、`backend/drizzle` のソース変更を検知すると再実行します。停止するには `Ctrl+C` を押します。
+
+#### 1回だけ実行する
+
+監視実行と同じレポートを使うため、先に監視を停止してください。ターミナルを2つ開き、1つ目で開発サーバーを起動します。
+
+```bash
+npm run dev:only --prefix frontend
+```
+
+2つ目でテストを実行します。既定の接続先は `http://localhost:3000/login` です。ポートが異なる場合は環境変数 `TEST_LOGIN_URL` にログイン画面のURLを指定します。
+
+```bash
+npm test --prefix frontend/e2e/runner
+```
+
+#### 結果を確認する
+
+ターミナルに成功・失敗件数が表示されます。直近の実行結果や失敗時のスクリーンショット、操作記録はHTMLレポートで確認できます。
+
+```bash
+npm run report --prefix frontend/e2e/runner
+```
+
+詳しくは[機能別のテスト内容と検証範囲](frontend/e2e/README.md)を参照してください。
 
 ---
 
