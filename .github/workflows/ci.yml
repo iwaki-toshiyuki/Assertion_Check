@@ -103,3 +103,50 @@ jobs:
       # esbuild で AWS Lambda にデプロイするCommonJS形式のファイル（dist/lambda.cjs）を生成できるか確認する。
       - name: Build
         run: npm run build
+
+  playwright:
+    name: Playwright (Chromium)
+    if: github.event_name == 'pull_request'
+    # Playwright 1.59.1 のChromiumが対応するOSに固定する。
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:8787
+      NEXT_PUBLIC_COGNITO_USER_POOL_ID: ap-northeast-1_example
+      NEXT_PUBLIC_COGNITO_CLIENT_ID: exampleclientid
+      NEXT_PUBLIC_COGNITO_DOMAIN: auth.example.invalid
+      NEXT_PUBLIC_COGNITO_REDIRECT_SIGN_IN: http://127.0.0.1:3000/login
+      NEXT_PUBLIC_COGNITO_REDIRECT_SIGN_OUT: http://127.0.0.1:3000/login
+      TEST_LOGIN_URL: http://127.0.0.1:3000/login
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+            frontend/e2e/runner/package-lock.json
+      - name: Install dependencies and Chromium
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix frontend
+          npm ci --prefix frontend/e2e/runner
+          npm run browser --prefix frontend/e2e/runner -- --with-deps
+      - name: Run Playwright once against the local development server
+        id: tests
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/playwright.json
+        run: |
+          npm run dev:only --prefix frontend -- --hostname 127.0.0.1 --port 3000 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 2 --max-time 60 "$TEST_LOGIN_URL" -o /dev/null
+          npm test --prefix frontend/e2e/runner -- --forbid-only --reporter=list,json
+      - name: Check test count and skips
+        if: always() && steps.tests.outcome != 'skipped' && !cancelled()
+        run: node frontend/e2e/runner/check-results.mjs "$RUNNER_TEMP/playwright.json"
+      - name: Lint after test output is generated
+        run: npm run lint --prefix frontend
