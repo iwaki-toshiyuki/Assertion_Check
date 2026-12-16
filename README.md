@@ -20,6 +20,8 @@ MVPの主要機能を実装し、AWS本番環境にデプロイしました。
 
 パスワードを忘れた場合に、メールの確認コードでパスワードを再設定できる機能を追加しました。
 
+機能ごとの進捗は[開発状況・今後の予定](./docs/progress.md)にまとめています。
+
 
 
 ---
@@ -398,7 +400,9 @@ Assertion_Check/
 │       └── schemas/           # バリデーション
 │
 ├── docs/
-│   └── images/                # 本番構成図・ER図
+│   ├── images/                # 本番構成図・ER図
+│   ├── setup.md               # ローカル環境構築・開発手順
+│   └── progress.md            # 開発状況のチェックリスト
 │
 ├── compose.yaml               # Docker Composeの設定
 ├── .nvmrc                     # Node.jsのバージョン
@@ -410,266 +414,21 @@ Assertion_Check/
 
 ---
 
-## 7. ローカル環境構築
+## 7. 開発・テスト
 
-### 7-1. 前提条件
+### 7-1. ローカル環境構築
 
-以下の環境が必要です。
-
-| 項目 | 内容 |
-|---|---|
-| Node.js | 24.22.1（`.nvmrc` で指定） |
-| npm | パッケージ管理 |
-| Docker / Docker Compose | ローカルPostgreSQLの起動 |
-| AWSアカウント | Cognito・Bedrockの利用 |
-| Amazon Cognito | ユーザー認証の設定 |
-| Amazon Bedrock | Claude Haiku 4.5の利用権限 |
-
-※ CognitoとBedrockはAWS上のサービスを利用するため、ローカル環境でもAWS側の設定が必要です。
-
-### 7-2. リポジトリのクローン
+Node.js 24.22.1（`.nvmrc` で指定）、Docker、AWS（Cognito・Bedrock）の設定が必要です。環境変数の設定を含む詳しい手順は、[ローカル環境構築・開発手順](./docs/setup.md)を参照してください。
 
 ```bash
-git clone <リポジトリURL>
-cd Assertion_Check
+docker compose up -d                        # PostgreSQLを起動
+npm ci --prefix backend && npm ci --prefix frontend
+(cd backend && npx drizzle-kit migrate)     # マイグレーションを適用
+npm run dev --prefix backend                # http://localhost:8787
+npm run dev --prefix frontend               # 別のターミナルで起動 http://localhost:3000
 ```
 
-### 7-3. Node.jsのバージョン設定
-
-本プロジェクトでは、Node.js 24.22.1を使用しています。
-
-セキュリティ修正が適用されたNode.jsを使用するため、`.nvmrc`でバージョンを指定しています。
-
-nvmを利用している場合、プロジェクトのルートディレクトリで以下を実行してください。
-
-```bash
-nvm install
-nvm use
-```
-
-`.nvmrc`に記載されたNode.jsのバージョンが使用されます。
-
-**バージョンの確認**
-
-```bash
-node -v
-```
-
-以下が表示されれば正常です。
-
-```text
-v24.22.1
-```
-
-### 7-4. パッケージのインストール
-
-フロントエンドとバックエンドで、それぞれ依存パッケージをインストールします。
-
-**フロントエンド**
-
-```bash
-cd frontend
-npm ci
-cd ..
-```
-
-**バックエンド**
-
-```bash
-cd backend
-npm ci
-cd ..
-```
-
-`npm ci` は、`package-lock.json` に基づいて依存パッケージをインストールするコマンドです。
-
-### 7-5. 環境変数の設定
-
-フロントエンドとバックエンドで、それぞれ環境変数を設定します。
-
-| 設定ファイル | 用途 |
-|---|---|
-| `frontend/.env.local` | Cognitoの設定・API接続先など |
-| `backend/.env` | DB接続情報・AWS関連の設定など |
-
-#### データベース接続設定
-
-バックエンドでは、`backend/.env` にPostgreSQLの接続情報を設定します。
-
-```env
-DATABASE_URL=postgresql://<DB_USER>:<DB_PASSWORD>@127.0.0.1:5432/<DB_NAME>
-```
-
-※ 上記はローカル開発用の設定例です。実際の設定値はDocker Composeの設定と一致させてください。
-
-#### AWS関連の環境変数
-
-本アプリでは、以下のAWSサービスを利用しています。
-
-- Amazon Cognito：ユーザー認証
-- Amazon Bedrock：AIによるアサーション分析
-
-AWS環境は開発者が個別に管理しているため、認証情報や具体的な設定値は公開していません。
-
-#### 注意事項
-
-- `.env` および `.env.local` はGit管理対象外としています。
-- AWSアクセスキーなどの認証情報はGitHubに公開していません。
-- Cognito・Bedrockを利用するには、AWS側の設定と適切な権限が必要です。
-
-### 7-6. PostgreSQLの起動
-
-ローカル開発では、Docker Composeを使用してPostgreSQL 17を起動します。
-
-プロジェクトのルートディレクトリで実行してください。
-
-```bash
-docker compose up -d
-```
-
-**起動状態の確認**
-
-```bash
-docker compose ps
-```
-
-**PostgreSQLへの接続**
-
-```bash
-docker compose exec postgres psql -U assertion_user -d assertion_check
-```
-
-**テーブル一覧の確認**
-
-PostgreSQLに接続した状態で実行します。
-
-```sql
-\dt
-```
-
-**ユーザー情報の確認**
-
-```sql
-SELECT id, username, created_at
-FROM users;
-```
-
-**PostgreSQLから切断**
-
-```text
-\q
-```
-
-**PostgreSQLの停止**
-
-```bash
-docker compose down
-```
-
-※ `docker compose down` では、通常、永続化されたDBデータは削除されません。
-
-※ `docker compose down -v` はボリュームも削除するため、DBデータを消したくない場合は実行しないでください。
-
-### 7-7. Drizzle ORMのマイグレーション
-
-データベース操作にはDrizzle ORMを使用し、マイグレーションはDrizzle Kitで管理しています。
-
-以下のコマンドは、`backend` ディレクトリで実行してください。
-
-**マイグレーションファイルの生成**
-
-`schema.ts` を変更した場合に実行します。
-
-```bash
-npx drizzle-kit generate
-```
-
-**マイグレーションの適用**
-
-```bash
-npx drizzle-kit migrate
-```
-
-**マイグレーションの確認**
-
-```bash
-npx drizzle-kit check
-```
-
-※ 初回セットアップでは、リポジトリに含まれるマイグレーションファイルを適用するため、基本的には `migrate` を実行します。
-
-### 7-8. バックエンドの起動
-
-`backend` ディレクトリで実行します。
-
-```bash
-cd backend
-npm run dev
-```
-
-バックエンドは以下のURLで起動します。
-
-```text
-http://localhost:8787
-```
-
-**ヘルスチェック**
-
-別のターミナルで以下を実行します。
-
-```bash
-curl http://localhost:8787/health
-```
-
-正常な場合：
-
-```json
-{
-  "status": "ok"
-}
-```
-
-### 7-9. フロントエンドの起動
-
-別のターミナルを開き、`frontend` ディレクトリで実行します。
-
-```bash
-cd frontend
-npm run dev
-```
-
-ブラウザで以下にアクセスしてください。
-
-```text
-http://localhost:3000
-```
-
-### 7-10. 開発用コマンド
-
-#### フロントエンド
-
-`frontend` ディレクトリで実行します。
-
-| コマンド | 内容 |
-|---|---|
-| `npm run dev` | 開発サーバーを起動し、初回準備済みの場合は自動テストも開始（7-12参照） |
-| `npm run dev:only` | 開発サーバーのみ起動 |
-| `npm run lint` | ESLintによるコードチェック |
-| `npm run type-check` | TypeScriptの型チェック |
-| `npm run build` | 本番ビルド |
-
-#### バックエンド
-
-`backend` ディレクトリで実行します。
-
-| コマンド | 内容 |
-|---|---|
-| `npm run dev` | 開発サーバー起動（ホットリロード） |
-| `npm run lint` | ESLintによるコードチェック |
-| `npm run type-check` | TypeScriptの型チェック |
-| `npm run build` | Lambda用にバンドル |
-
-### 7-11. CI/CD（継続的インテグレーション・継続的デリバリー）
+### 7-2. CI/CD（継続的インテグレーション・継続的デリバリー）
 
 GitHub Actionsを使用して、コードの品質チェックと本番環境へのデプロイを自動化しています。
 
@@ -706,7 +465,7 @@ CIが成功した後、GitHub ActionsからAWS本番環境へのデプロイを�
 
 AWSへの認証にはOIDCを利用し、GitHub Actionsに長期有効なAWSアクセスキーを保存しない構成としています。
 
-### 7-12. Playwrightによるローカル自動テスト
+### 7-3. Playwrightによる自動テスト
 
 2026年12月16日に、コミット `6dae434` のテストを実行し、**全33件が成功しました（失敗0件、スキップ0件）。**
 
@@ -720,102 +479,11 @@ AWSへの認証にはOIDCを利用し、GitHub Actionsに長期有効なAWSア�
 自動テストでは認証とAIの応答をテスト用に置き換え、保存・削除には一時DB（PGlite）を使用します。
 別途、メール認証とGoogle認証の両方で、新規登録・ログイン・ログアウトを実アカウントで手動確認しました。2026年12月17日には、既存のメール登録アカウントへのGoogle連携も実アカウントで手動確認しました。Google登録済みのメールでの重複登録の防止と、連携後も同じユーザーとして表示名・分析履歴・残り回数が引き継がれることを確認しています。
 
-#### 初回準備
-
-Node.js 24とnpmを使用します。7-5に沿って `frontend/.env.local` にCognitoとGoogleログインの設定を用意してください。
-以下のコマンドはすべて**リポジトリのルート**で実行します。
-
-```bash
-npm ci --prefix backend
-npm ci --prefix frontend
-npm ci --prefix frontend/e2e/runner
-npm run browser --prefix frontend/e2e/runner
-```
-
-7-4で依存パッケージをインストール済みの場合は、最後の2行だけ実行します。ランナーの `npm ci` をやり直した場合は、ブラウザも再インストールしてください。
-
-#### 開発中に自動実行する
-
-```bash
-npm run dev --prefix frontend
-```
-
-開発サーバーの起動後に全件を実行します。その後は `frontend`、`backend/src`、`backend/drizzle` のソース変更を検知すると再実行します。停止するには `Ctrl+C` を押します。
-
-#### 1回だけ実行する
-
-監視実行と同じレポートを使うため、先に監視を停止してください。ターミナルを2つ開き、1つ目で開発サーバーを起動します。
-
-```bash
-npm run dev:only --prefix frontend
-```
-
-2つ目でテストを実行します。既定の接続先は `http://localhost:3000/login` です。ポートが異なる場合は環境変数 `TEST_LOGIN_URL` にログイン画面のURLを指定します。
-
-```bash
-npm test --prefix frontend/e2e/runner
-```
-
-#### 結果を確認する
-
-ターミナルに成功・失敗件数が表示されます。直近の実行結果や失敗時のスクリーンショット、操作記録はHTMLレポートで確認できます。
-
-```bash
-npm run report --prefix frontend/e2e/runner
-```
-
-詳しくは[機能別のテスト内容と検証範囲](frontend/e2e/README.md)を参照してください。
+実行手順は[ローカル環境構築・開発手順](./docs/setup.md)の「11. Playwrightによる自動テストの実行」、機能別のテスト内容は[テスト内容と検証範囲](./frontend/e2e/README.md)を参照してください。
 
 ---
 
-## 8. 開発状況・今後の予定
-
-### 現在の開発状況
-
-MVPの主要機能およびAWS本番環境の構築・デプロイを完了しています。
-
-#### MVP機能
-
-- [x] 開発環境の構築
-- [x] Amazon Bedrockとの連携
-- [x] アサーション分析API
-- [x] 新規分析画面
-- [x] 分析結果画面
-- [x] Cognitoによるユーザー認証
-- [x] PostgreSQLへのデータ保存
-- [x] 分析履歴一覧・詳細
-- [x] 分析履歴のページネーション
-- [x] マイページ
-- [x] アサーションの説明機能
-- [x] 分析結果画面の統合
-- [x] ユーザーごとの分析回数制限（1日10回）
-- [x] 本日の残り分析可能回数の表示
-- [x] レスポンシブ対応
-
-#### 本番環境
-
-- [x] AWS初期設定・コスト管理
-- [x] Railway PostgreSQLへの移行とLambdaからのTLS接続
-- [x] Amazon Bedrock設定
-- [x] Amazon Cognito本番環境構築
-- [x] AWS Lambda・API Gateway構築
-- [x] AWS Amplify Hosting構築
-- [x] Amazon Route 53による独自ドメイン設定
-- [x] Amazon CloudWatchによる監視設定
-- [x] GitHub ActionsによるCI/CD構築
-- [x] AWS本番環境へのデプロイ
-
-### 今後の予定
-
-- [ ] レビュー結果を踏まえた改善
-- [ ] UI・UXの改善
-- [x] 分析結果の可視化
-- [ ] 追加機能の検討・実装
-- [x] 利用規約・プライバシーポリシーの整備
-
----
-
-## 9. 参考資料
+## 8. 参考資料
 
 - [画面遷移図](https://claude.ai/artifact/NjiBnrcPJJYuhn4GPnPXVw)
 - [UI設計書](https://claude.ai/artifact/LZGCTSUBgKM8sQnBJmMtmu)
