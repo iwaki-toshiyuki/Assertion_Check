@@ -1,22 +1,31 @@
 // Build the real Hono routes with a disposable database and deterministic AI.
 module.exports = (test,expect,{build,PGlite,backend,fs,load})=>{
-  test('一時DB・入力検証、分析と保存、日次上限、履歴の分離と削除',async({},info)=>{
-    test.setTimeout(60000)
+  const isolated=test.extend({
+    api:[async ({},use,info)=>{
     const file=info.outputPath('api.cjs')
     await build({
       absWorkingDir:backend,platform:'node',bundle:true,format:'cjs',outfile:file,
       stdin:{resolveDir:backend,contents:`
-        import { Hono } from 'hono'
-        import analysis from './src/routes/analysis'
-        import records from './src/routes/records'
-        export { setDB } from './src/db/client.js'
-        export { analysisResponseSchema } from './src/schemas/analysis'
-        export const app=new Hono()
-        app.use('*',async(c,next)=>{c.set('cognitoSub',c.req.header('X-Fixture'));await next()})
-        app.route('/analysis',analysis)
-        app.route('/records',records)
+        export {app} from './src/app'
+        export {setDB} from './src/db/client.js'
+        export {analysisResponseSchema} from './src/schemas/analysis'
       `},
       plugins:[{name:'isolated',setup(b){
+        b.onResolve({filter:/^(aws-jwt-verify|.*\/env|.*\/google-link\.js)$/},args=>{
+          if(args.importer.includes('node_modules'))return
+          return {path:args.path,namespace:'local'}
+        })
+        b.onLoad({filter:/.*/,namespace:'local'},args=>({
+          resolveDir:backend,contents:args.path.endsWith('google-link.js')
+            ? "import { Hono } from 'hono'; export default new Hono()"
+            : `
+            export const env={cognitoUserPoolId:'fixture',cognitoAppClientId:'fixture',corsOrigin:'http://localhost:3000'}
+            export const CognitoJwtVerifier={create:()=>({verify:async token=>{
+              if(!['fixture-a','fixture-b'].includes(token))throw Error('unrecognized fixture')
+              return {sub:token.slice(-1)}
+            }})}
+          `
+        }))
         b.onResolve({filter:/\/(client|bedrock)(\.js)?$/},args=>{
           if(args.importer.includes('node_modules'))return
           return {path:args.path.includes('bedrock')?'ai':'db',namespace:'fixture'}
@@ -31,7 +40,8 @@ module.exports = (test,expect,{build,PGlite,backend,fs,load})=>{
         }:{contents:`
           export class BedrockRequestError extends Error {}
           export async function converseWithClaude(_,prompt){
-            if(JSON.parse(prompt).situation==='通信失敗')throw new BedrockRequestError()
+            if(JSON.parse(prompt).situation==='不正な回答')return '{}'
+            if(JSON.parse(prompt).situation==='通信失敗' || JSON.parse(prompt).response==='通信失敗')throw new BedrockRequestError()
             return JSON.stringify({assertive:60,aggressive:25,nonAssertive:15,feedback:'評価',suggestion:'改善例'})
           }
         `})
@@ -44,11 +54,70 @@ module.exports = (test,expect,{build,PGlite,backend,fs,load})=>{
       setDB(pg)
       for(const sql of fs.readdirSync(backend+'/drizzle').filter(f=>f.endsWith('.sql')).sort())
         await pg.exec(fs.readFileSync(backend+'/drizzle/'+sql,'utf8'))
-      await pg.exec("insert into users(cognito_sub,username) values ('a','A'),('b','B')")
-      const request=(path,method='GET',body,user='a')=>app.request(path,{
-        method,headers:{'X-Fixture':user,'Content-Type':'application/json'},body:JSON.stringify(body)})
+
+      const request=(path,method='GET',body,user='a')=>app.request('/api'+path,{
+        method,headers:{Authorization:'Bearer fixture-'+user,'Content-Type':'application/json'},body:JSON.stringify(body)})
       const read=async path=>{const r=await request(path);expect(r.status).toBe(200);return r.json()}
       const submit=situation=>request('/analysis','POST',{situation,response:'対応'})
+      const register=async(user='a')=>{
+        const r=await request('/users/me','POST',{username:user},user)
+        expect(r.status).toBe(200)
+        return r.json()
+      }
+      await use({app,pg,request,read,submit,register,analysisResponseSchema})
+    }finally{await pg.close()}
+    },{timeout:60000}]
+  })
+  load(backend+'/../frontend/e2e/integration.cjs')(isolated,expect,{backend,build,load})
+  isolated('API・ヘルスチェック、未認証、ユーザー同期と入力制限',async({api})=>{
+    const {app,request,register}=api
+    expect((await app.request('/health')).status).toBe(200)
+    for(const path of ['/api/users/me','/api/records','/api/analysis/usage'])
+      expect((await app.request(path)).status).toBe(401)
+    expect((await request('/users/me')).status).toBe(404)
+    for(const username of ['   ','あ'.repeat(21)])
+      expect((await request('/users/me','POST',{username})).status).toBe(400)
+    const first=await register()
+    expect(await register()).toEqual(first)
+    expect(await api.read('/users/me')).toEqual(first)
+  })
+  isolated('API・ユーザー別の履歴、検索、ページと日付条件',async({api})=>{
+    const {register,submit,request,read}=api
+    await register()
+    await register('b')
+    expect((await submit('予定調整')).status).toBe(200)
+    expect((await submit('会議')).status).toBe(200)
+    expect((await read('/records?q=予定&type=assertive&period=1w')).pagination.total).toBe(1)
+    expect((await read('/records?type=aggressive')).pagination.total).toBe(0)
+    for(const query of ['period=bad','type=bad','page=1.5','q='+'x'.repeat(101)])
+      expect((await request('/records?'+query)).status).toBe(400)
+    const other=await request('/records','GET',undefined,'b')
+    expect((await other.json()).records).toEqual([])
+    expect((await read('/records')).pagination.total).toBe(2)
+  })
+  isolated('API・AI通信失敗は枠を戻し、不正な回答は保存しない',async({api})=>{
+    await api.register()
+    for(const [input,left] of [['通信失敗',10],['不正な回答',9]]){
+      expect((await api.submit(input)).status).toBe(500)
+      expect((await api.read('/analysis/usage')).remainingCount).toBe(left)
+      expect((await api.read('/records')).pagination.total).toBe(0)
+    }
+  })
+  isolated('API・結果の書き込み失敗時に入力レコードもロールバック',async({api})=>{
+    await api.register()
+    // Only the in-memory DB has this constraint. The second INSERT must fail.
+    await api.pg.exec("alter table analysis_results add constraint fixture_error check (feedback <> '評価')")
+    expect((await api.submit('保存失敗')).status).toBe(500)
+    for(const table of ['records','analysis_results']){
+      const result=await api.pg.query('select count(*)::int as n from '+table)
+      expect(result.rows[0].n).toBe(0)
+    }
+    expect((await api.read('/analysis/usage')).remainingCount).toBe(9)
+  })
+  isolated('一時DB・入力検証、分析と保存、日次上限、履歴の分離と削除',async({api})=>{
+      const {pg,request,read,submit,analysisResponseSchema}=api
+      await api.register()
+      await api.register('b')
       await test.step('入力の境界値と合計100の検証',async()=>{
         for(const value of ['','あ'.repeat(501)])expect((await submit(value)).status).toBe(400)
         expect(analysisResponseSchema.safeParse({assertive:60,aggressive:20,nonAssertive:19,feedback:'評価',suggestion:'改善'}).success).toBe(false)
@@ -91,6 +160,5 @@ module.exports = (test,expect,{build,PGlite,backend,fs,load})=>{
         expect((await read('/records')).pagination.total).toBe(20)
         expect((await read('/analysis/usage')).remainingCount).toBe(9)
       })
-    }finally{await pg.close()}
   })
 }
