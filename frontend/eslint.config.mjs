@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Playwrightが生成したテスト結果とHTMLレポートのみを除外する。
+    "e2e/runner/test-results/**",
+    "e2e/runner/playwright-report/**",
   ]),
 ]);
 
