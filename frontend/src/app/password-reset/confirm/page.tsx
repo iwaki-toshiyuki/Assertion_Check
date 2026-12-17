@@ -26,14 +26,17 @@ export default function PasswordResetConfirmPage() {
         </div>
       }
     >
-      <div className="mb-6 text-sm text-gray-800">
-        <p>メールが届かない場合は、以下をご確認ください。</p>
+      <aside className="mb-6 rounded-lg border border-emerald-200 bg-emerald-100/60 px-4 py-3 text-sm leading-6 text-emerald-900">
+        <p>
+          <span aria-hidden="true">💡 </span>
+          メールが届かない場合は、以下をご確認ください。
+        </p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>入力したメールアドレスに間違いがないか</li>
           <li>迷惑メールフォルダに届いていないか</li>
           <li>このメールアドレスで新規登録を済ませているか</li>
         </ul>
-      </div>
+      </aside>
       {/* URLのクエリパラメータ取得が完了するまで待機する */}
       <Suspense
         fallback={<p className="text-center text-gray-800">読み込み中...</p>}
