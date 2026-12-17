@@ -8,7 +8,7 @@ export default function PasswordResetConfirmPage() {
   return (
     <AuthPageLayout
       title="新しいパスワードの設定"
-      description="メールに届いた確認コードと、新しいパスワードを入力してください。メールが届かない場合は、入力したメールアドレスをご確認ください。"
+      description="入力したメールアドレスが登録されている場合は、確認コードを送信しました。メールに届いた確認コードと新しいパスワードを入力してください。"
       footer={
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           <Link
@@ -26,6 +26,14 @@ export default function PasswordResetConfirmPage() {
         </div>
       }
     >
+      <div className="mb-6 text-sm text-gray-800">
+        <p>メールが届かない場合は、以下をご確認ください。</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          <li>入力したメールアドレスに間違いがないか</li>
+          <li>迷惑メールフォルダに届いていないか</li>
+          <li>このメールアドレスで新規登録を済ませているか</li>
+        </ul>
+      </div>
       {/* URLのクエリパラメータ取得が完了するまで待機する */}
       <Suspense
         fallback={<p className="text-center text-gray-800">読み込み中...</p>}

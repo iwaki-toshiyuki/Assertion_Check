@@ -69,7 +69,9 @@ export default function ResetPasswordConfirmForm() {
 
     const resendDone = () => {
       setConfirmationCode("");
-      setResendMessage("確認コードを再送しました。メールに届いた新しいコードを入力してください。");
+      setResendMessage(
+        "入力したメールアドレスが登録されている場合は、確認コードを再送しました。メールに届いた新しいコードを入力してください。",
+      );
     };
 
     try {
