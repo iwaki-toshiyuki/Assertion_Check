@@ -8,7 +8,7 @@ export default function PasswordResetConfirmPage() {
   return (
     <AuthPageLayout
       title="新しいパスワードの設定"
-      description="入力したメールアドレスが登録されている場合は、確認コードを送信しました。メールに届いた確認コードと新しいパスワードを入力してください。"
+      description="メールに届いた確認コードと、新しいパスワードを入力してください。"
       footer={
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2">
           <Link
