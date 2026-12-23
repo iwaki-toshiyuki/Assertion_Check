@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { logoutKey } from "@/lib/auth/logout-sync";
 import { fetchCurrentUser } from "@/lib/auth/current-user";
 
 // AuthGuardで保護する子コンポーネントの型
@@ -19,40 +20,59 @@ export default function AuthGuard({ children }: AuthGuardProps) {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    let isActive = true;
+    let active = true;
+    let revision = 0;
+    let owner: string | undefined;
 
-    // Cognitoから現在のログイン状態を取得する
+    const leave = () => {
+      active = false;
+      setIsAuthenticated(false);
+      router.replace("/login");
+    };
+
     const checkAuth = async () => {
+      const request = ++revision;
       try {
         const user = await fetchCurrentUser();
+        if (!active || request !== revision) return;
 
-        if (!isActive) return;
-
-        // 未ログインの場合はログイン画面へ移動する
-        if (!user) {
-          router.replace("/login");
+        // 別のアカウントに変わっていたら以前の画面を再利用しない。
+        if (!user || (owner !== undefined && user.userId !== owner)) {
+          leave();
           return;
         }
-
-        // ログイン済みの場合のみページ表示を許可する
+        owner = user.userId;
+        setError("");
         setIsAuthenticated(true);
-      } catch (error) {
-        if (!isActive) return;
-
-        console.error("認証状態の確認に失敗しました:", error);
+      } catch {
+        if (!active || request !== revision) return;
+        setIsAuthenticated(false);
         setError("認証状態を確認できませんでした。");
       } finally {
-        if (isActive) {
-          setIsLoading(false);
-        }
+        if (active && request === revision) setIsLoading(false);
       }
     };
 
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === logoutKey || event.key === null) leave();
+    };
+    const onVisible = () => {
+      if (active && document.visibilityState === "visible") void checkAuth();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) onVisible();
+    };
+
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("pageshow", onPageShow);
+    document.addEventListener("visibilitychange", onVisible);
     void checkAuth();
 
-    // アンマウント後に状態を更新しないようにする
     return () => {
-      isActive = false;
+      active = false;
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("pageshow", onPageShow);
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [router]);
 

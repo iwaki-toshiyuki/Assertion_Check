@@ -11,10 +11,11 @@ export const useParams = () => ({id:'42'})
 export const usePathname = () => location.pathname
 // ルーターに渡されたURLを画面に記録し、ページを離れずに遷移先を確認できるようにする。
 const navigate = href => { document.body.dataset.destination=href }
-export const useRouter = () => ({push:navigate,replace:navigate,refresh(){}})
+const router = {push:navigate,replace:navigate,refresh(){}}
+export const useRouter = () => router
 const Link = 'a'
 export default Link
-export const fetchCurrentUser = async () => null
+export const fetchCurrentUser = async () => location.pathname === '/protected' ? {userId:sessionStorage.getItem('owner') || 'A'} : null
 export class DisplayNameRequiredError extends Error {}
 // メール確認を求める登録結果を返し、テスト用コードの一致で自動ログインへ進める。
 export const registerUser = async () => ({nextStep:{signUpStep:'CONFIRM_SIGN_UP'}})
