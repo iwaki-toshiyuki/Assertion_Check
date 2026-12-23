@@ -20,6 +20,7 @@ module.exports = (test, expect, build, root) => {
         import New from './src/app/(authenticated)/analysis/new/page'
         import Detail from './src/app/(authenticated)/analysis/[id]/page'
         import Profile from './src/app/(authenticated)/mypage/page'
+        import Guard from './src/components/auth/AuthGuard'
         import Logout from './src/components/auth/LogoutButton'
         import Login from './src/components/auth/LoginForm'
         import Signup from './src/components/auth/SignUpForm'
@@ -27,7 +28,7 @@ module.exports = (test, expect, build, root) => {
         import Reset from './src/components/auth/ResetPasswordRequestForm'
         import Finish from './src/components/auth/ResetPasswordConfirmForm'
         const View={'/login':Login,'/signup':Signup,'/signup/confirm':Confirm,'/password-reset':Reset,'/password-reset/confirm':Finish,'/':Home,'/analysis/new':New,'/analysis/42':Detail,'/mypage':Profile,'/logout':Logout}[location.pathname]
-        createRoot(document.getElementById('app')).render(<View/>)
+        createRoot(document.getElementById('app')).render(location.pathname === '/protected' ? <Guard><textarea aria-label="下書き"/></Guard> : <View/>)
       `}}).outputFiles[0].text
     const writes=[]
     const errors=[]
@@ -125,6 +126,28 @@ module.exports = (test, expect, build, root) => {
     await button(page,'ログアウト').click()
     await expect(page.locator('body')).toHaveAttribute('data-logged-out','yes')
     await expect(page.locator('body')).toHaveAttribute('data-destination','/login')
+  })
+  test('別タブでログアウトしたら再読み込みなしで下書きを閉じる',async({page,context})=>{
+    const other=await context.newPage()
+    await mount(other,'/protected')
+    await other.getByLabel('下書き').fill('架空の相談')
+    await mount(page,'/logout')
+    await button(page,'ログアウト').click()
+    await expect(other.locator('body')).toHaveAttribute('data-destination','/login')
+    await expect(other.getByLabel('下書き')).toHaveCount(0)
+  })
+  test('再表示時に同じ利用者の入力を保持し、利用者が変われば閉じる',async({page})=>{
+    await mount(page,'/protected')
+    const draft=page.getByLabel('下書き')
+    await draft.fill('架空の相談')
+    await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})))
+    await expect(draft).toHaveValue('架空の相談')
+    await page.evaluate(()=>{
+      sessionStorage.setItem('owner','B')
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    await expect(page.locator('body')).toHaveAttribute('data-destination','/login')
+    await expect(draft).toHaveCount(0)
   })
   const email='sample@example.invalid'
   const password='Sample123!xyz'

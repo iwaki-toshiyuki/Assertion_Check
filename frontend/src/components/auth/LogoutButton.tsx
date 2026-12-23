@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { notifyLogout } from "@/lib/auth/logout-sync";
 import { logoutUser } from "@/lib/auth/logout";
 
 // ログアウトボタンの表示・状態管理・ログアウト処理を担当する
@@ -20,6 +21,7 @@ export default function LogoutButton() {
     try {
       // Cognitoのログアウト処理を実行する
       await logoutUser();
+      notifyLogout();
 
       // ログアウト完了後、ログイン画面へ移動する
       router.replace("/login");
