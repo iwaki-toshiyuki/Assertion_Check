@@ -166,7 +166,9 @@ AIは、入力された対応を以下の3つの観点から分析します。
 |---|---|
 | AWS Amplify Hosting | Next.jsのホスティング |
 | Amazon API Gateway | APIリクエスト受付・JWT認証 |
-| AWS Lambda | Hono / TypeScriptの実行 |
+| AWS Lambda | API（Hono / TypeScript）の実行、監視専用関数でのRailwayのメトリクス取得 |
+| Amazon EventBridge Scheduler | 監視専用Lambdaを5分ごとに起動 |
+| AWS Systems Manager Parameter Store | Railwayの認証情報を暗号化して保存し、前回の監視状態を管理 |
 | Railway PostgreSQL | ユーザー情報・分析履歴の保存、分析利用回数の管理 |
 | Amazon Cognito | メールとGoogleによるユーザー認証、JWTの発行 |
 | Amazon Bedrock | Claude Haiku 4.5によるAI分析 |
@@ -223,7 +225,7 @@ AWS側のバックエンドは東京リージョン（ap-northeast-1）で稼働
 | 認証 | Amazon Cognito（メール・Google OAuth） |
 | DNS・ドメイン管理 | Amazon Route 53（assertion-check.com） |
 | API用のDB認証情報 | AWS Secrets Manager |
-| ログ・監視・通知 | Amazon CloudWatch、Amazon SNS、運用端末でのRailway監視 |
+| ログ・監視・通知 | Amazon CloudWatch、Amazon SNS、EventBridge Scheduler、監視専用Lambda、Parameter Store |
 | DBバックアップ | GitHub Actions、Amazon S3 |
 
 ### ネットワーク構成
@@ -253,10 +255,12 @@ JWTの検証方法は、ローカル環境と本番環境で異なります。
 |---|---|
 | API Gateway | 5分間にHTTP 5xxが1件以上発生するとCloudWatchアラームで通知 |
 | Lambda | 5分間に実行エラー（`Errors`）が1件以上発生するとCloudWatchアラームで通知 |
-| Railway PostgreSQL | 運用端末（Mac）から5分ごとに確認。直近5分の平均CPU使用率またはディスク使用率が80%以上になったとき、取得失敗時、復旧時に通知 |
+| Railway PostgreSQL | 監視専用LambdaからRailway APIを5分ごとに確認。直近5分の平均CPU使用率またはディスク使用率が80%以上になったとき、取得失敗時、復旧時に通知 |
 | AWS利用料金 | AWS Budgetsで月間予算の50%・80%に達したときにメール通知 |
 
-APIとDBの異常はAmazon SNS経由でメール通知します。Railwayの監視はMacの停止・スリープ中は動作しません。AWSの認証期限切れなどで送信に失敗した通知は端末に保留し、5分ごとに再試行します。
+APIとDBの異常はAmazon SNS経由でメール通知します。Railwayの監視はMacの電源や個人のAWSログインに依存しません。EventBridge SchedulerがAPI用とは別のLambdaを起動し、CPUとディスクの使用率を取得します。
+
+前回の状態をParameter Storeに保存し、異常の種類が変わったときや復旧時に通知します。同じ状態が続く間は通知を繰り返しません。監視関数自体が実行できない場合やSNSへの送信に失敗した場合はメールが届かないことがあるため、CloudWatch Logsで実行状況を確認します。ディスクの上限を変更した場合は監視関数の設定も更新します。
 
 履歴一覧と推移の取得などが重なった際に、API GatewayのHTTP 503とLambdaの実行拒否（`Throttles`）が同じ時間帯に発生したため、API用Lambdaの予約済み同時実行数を2から5に変更しました。実行開始前の拒否は `Errors` に含まれないため、503発生時はAPIのアクセスログと `Throttles`、同時実行数（`ConcurrentExecutions`）を照合します。
 
@@ -519,7 +523,7 @@ AWSへの認証にはOIDCを利用し、GitHub Actionsに長期有効なAWSア�
 - **プライバシー**：別のアカウントの履歴が一覧・推移に表示されず、検索でも見つからないことを確認しました。別タブでログアウトすると下書きが消え、ブラウザの「戻る」操作やアカウントの切り替え後にも再表示されませんでした。
 - **応答時間**：分析を開始してから結果が表示されるまでの時間を10回計測しました。中央値は6.40秒、最短は5.98秒、最長は8.72秒でした。
 - **ログの追跡**：履歴の一覧・詳細・推移を取得する3件の通信について、ブラウザで確認したリクエストIDとAPI Gatewayのアクセスログが一致しました。
-- **障害検知**：API GatewayのHTTP 5xxの通知メールと、RailwayのDB監視用テストメールを受信しました。HTTP 503の発生時にはLambdaの実行拒否も記録されており、同時実行上限を見直しました。
+- **障害検知**：API GatewayのHTTP 5xxの通知メールと、AWS移行後の監視専用Lambdaからのテストメールを受信しました。CloudWatch Logsで定期実行時のCPU・ディスク使用率の取得も確認しました。HTTP 503の発生時にはLambdaの実行拒否も記録されており、同時実行上限を見直しました。
 - **データ復旧**：S3に保存したバックアップを隔離した一時DBに復元し、本番DBと全5テーブルの内容、連番、制約が一致することを確認しました。
 
 応答時間は通常操作時の測定値です。本番環境での高負荷試験や意図的な障害の発生、本番DBへの復元は行っていません。
