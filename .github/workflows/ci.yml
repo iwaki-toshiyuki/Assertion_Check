@@ -100,6 +100,9 @@ jobs:
       - name: Type check
         run: npm run type-check
 
+      - name: Test analysis scoring
+        run: node --import tsx --test eval/analysis.test.mjs
+
       # esbuild で AWS Lambda にデプロイするCommonJS形式のファイル（dist/lambda.cjs）を生成できるか確認する。
       - name: Build
         run: npm run build
