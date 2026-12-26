@@ -34,6 +34,36 @@ test("情報不足は割合なしで返す", async (t) => {
   assert.deepEqual(await analyze(t, data), data);
 });
 
-test("合計が100以外なら拒否する", async (t) => {
-  await assert.rejects(analyze(t, { ...normal, safetyFirst: false, aggressive: 1 }), /合計/);
+for (const [points, expected] of [
+  [[33, 33, 33], [34, 33, 33]],
+  [[34, 34, 33], [34, 33, 33]],
+  [[1, 2, 3], [17, 33, 50]],
+  [[0, 1, 2], [0, 33, 67]],
+  [[1, 1, 4], [17, 17, 66]],
+  [[60, 25, 15], [60, 25, 15]],
+]) {
+  test(`得点 ${points} を整数の割合 ${expected} に変換する`, async (t) => {
+    const [assertive, aggressive, nonAssertive] = points;
+    const result = await analyze(t, {
+      ...normal, safetyFirst: false, assertive, aggressive, nonAssertive,
+    });
+    assert.deepEqual(result, {
+      ...normal, assertive: expected[0], aggressive: expected[1], nonAssertive: expected[2],
+    });
+  });
+}
+
+test("全項目が0なら割合を作らず判断保留にする", async (t) => {
+  const result = await analyze(t, { ...normal, safetyFirst: false, assertive: 0 });
+  assert.equal(result.insufficient, true);
+  assert.ok(!("assertive" in result));
 });
+
+for (const value of [-1, 0.5, "1", null, undefined, Number.MAX_SAFE_INTEGER]) {
+  test(`不正な得点 ${JSON.stringify(value)} を拒否する`, async (t) => {
+    await assert.rejects(
+      analyze(t, { ...normal, safetyFirst: false, assertive: value }),
+      { name: "ZodError" },
+    );
+  });
+}

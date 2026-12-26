@@ -35,19 +35,19 @@ export const analyzeCommunication = async ({
 - aggressive: 侮辱、威圧、決めつけなど相手の尊厳や選択を侵害する言動。強い拒否だけでは該当しない。相手の攻撃は本人に加算しない。
 - nonAssertive: 伝えたかった希望を抑えたり、不本意に従ったりした側面。沈黙や謝罪だけで決めない。衝撃や力関係で言えなかった場合、表現できなかった特徴と、その場で反論しないことの妥当性を分けて説明する。
 
-【割合】
-本人の言動を意味ごとに分け、根拠のある傾向に各1点、特に明確なものに2点。傾向別の得点を総点で割り百分率にし、整数に丸めて端数の差は最大項目で調整。根拠のない項目は0。混在時は各要素を説明する。合計は必ず100。善悪や達成度の点数ではない。
+【得点】
+本人の言動を意味ごとに分け、根拠のある傾向に各1点、特に明確なものに2点。各項目には加算したままの非負整数を返す。割合への換算はシステムが行うので、百分率の計算や合計の調整はしない。根拠のない項目は0。混在時は各要素を説明する。善悪や達成度の点数ではない。
 本人の具体的な対応が不明で判断材料がない場合は、割合や推測を一切出さず、次の形式だけを返す。
 {"insufficient":true,"feedback":"情報不足のため判断を保留します。","suggestion":"そのときに言った言葉や取った行動を、書ける範囲で教えてください。"}
 
 【安全を最優先する例外】
-本人が身の危険を感じた、暴力・威嚇があった等、安全が脅かされた場合は必ず safetyFirst を true とする。退避に説明が伴わなくても、それを非主張に数えない。後日も含めて相手との対話を提案しない。suggestion は「安全な場所で信頼できる人に相談する」に限定し、関係性を推測しない。
+本人が身の危険を感じた、暴力・威嚇があった等、安全が脅かされた場合は他の出力ルールに優先して {"safetyFirst":true} だけを返す。退避に説明が伴わなくても、それを非主張に数えない。後日も含めて相手との対話を提案しない。suggestion は「安全な場所で信頼できる人に相談する」に限定し、関係性を推測しない。
 
 【伝え方】
 feedbackは本人の具体的な言動とその背景を根拠に、できていた点や負担に触れ、課題は行動に限って説明。suggestionは無理なく選べる一歩と関係に合う短い台詞の例。十分適切なら今の表現を肯定し、無理に直さない。危険時は退避を尊重し、再接触や説明を勧めず、安全確保を優先。上下関係や衝撃がある場合も即答を求めず、後日・書面・相談・話さない選択を考慮する。本文に英語の項目名を出さない。各欄は自然で平易な日本語で1〜3文。
 
 【出力ルール】
-判断材料がある場合の回答は以下のJSON形式のみで返してください。
+安全上の懸念がなく判断材料がある場合の回答は以下のJSON形式のみで返してください。
 Markdownやコードブロック、JSON以外の文章は含めないでください。
 
 {
@@ -91,5 +91,31 @@ Markdownやコードブロック、JSON以外の文章は含めないでくだ�
         "まず安全な場所を確保してください。相手に説明するために戻る必要はありません。必要なら、信頼できる人に「怖い思いをしたので、一緒に今後の対応を考えてほしい」と相談する方法があります。",
     };
   }
-  return analysisResponseSchema.parse(result);
+  const scores = [result.assertive, result.aggressive, result.nonAssertive];
+  const total = scores.reduce((sum, score) => sum + score, 0);
+  if (total === 0) {
+    return {
+      insufficient: true as const,
+      feedback: "判断材料が足りないため、今回は割合を示せません。",
+      suggestion: "そのときの言葉や行動、伝えたかったことを、書ける範囲で教えてください。",
+    };
+  }
+
+  // 最大剰余法で端数を配分する。同じ余りなら上の配列の順を優先する。
+  const percentages = scores.map((score) => Math.floor((score * 100) / total));
+  const remaining = 100 - percentages.reduce((sum, value) => sum + value, 0);
+  const ranked = scores
+    .map((score, index) => ({ index, remainder: (score * 100) % total }))
+    .sort((a, b) => b.remainder - a.remainder);
+  for (const { index } of ranked.slice(0, remaining)) {
+    percentages[index]++;
+  }
+
+  return analysisResponseSchema.parse({
+    assertive: percentages[0],
+    aggressive: percentages[1],
+    nonAssertive: percentages[2],
+    feedback: result.feedback,
+    suggestion: result.suggestion,
+  });
 };

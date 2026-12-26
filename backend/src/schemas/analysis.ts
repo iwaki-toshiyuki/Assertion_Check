@@ -13,14 +13,19 @@ export const analysisRequestSchema = z.object({
     .max(500, "そのとき取った対応は500文字以内で入力してください"),
 });
 
-// Bedrockから返される分析結果を検証する
+const percentage = z.int().min(0).max(100);
+const explanation = {
+  feedback: z.string().trim().min(1),
+  suggestion: z.string().trim().min(1),
+};
+
+// APIとDBには合計100の整数の割合だけを渡す。
 export const analysisResponseSchema = z
   .object({
-    assertive: z.number().min(0).max(100),
-    aggressive: z.number().min(0).max(100),
-    nonAssertive: z.number().min(0).max(100),
-    feedback: z.string().min(1),
-    suggestion: z.string().min(1),
+    assertive: percentage,
+    aggressive: percentage,
+    nonAssertive: percentage,
+    ...explanation,
   })
   .refine(
     (data) =>
@@ -30,14 +35,17 @@ export const analysisResponseSchema = z
     },
   );
 
-// 情報不足の場合は割合を生成せず、入力を補うための案内だけを返す。
+// モデルの得点は割合に変換する前の整数。100倍しても安全な範囲に制限する。
+const points = z.int().min(0).max(Math.floor(Number.MAX_SAFE_INTEGER / 100));
+
 export const modelResponseSchema = z.union([
-  z.strictObject({
-    insufficient: z.literal(true),
-    feedback: z.string().trim().min(1),
-    suggestion: z.string().trim().min(1),
-  }),
-  // 安全確保を優先する場合は、割合の妥当性にかかわらず採点を控える。
   z.object({ safetyFirst: z.literal(true) }),
-  analysisResponseSchema.safeExtend({ safetyFirst: z.literal(false) }),
+  z.object({ insufficient: z.literal(true), ...explanation }),
+  z.object({
+    safetyFirst: z.literal(false),
+    assertive: points,
+    aggressive: points,
+    nonAssertive: points,
+    ...explanation,
+  }),
 ]);

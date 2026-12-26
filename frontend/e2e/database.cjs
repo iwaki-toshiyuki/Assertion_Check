@@ -45,6 +45,8 @@ module.exports = (test,expect,{build,PGlite,backend,fs,load})=>{
           export async function converseWithClaude(_,prompt){
             if(JSON.parse(prompt).situation==='不正な回答')return '{}'
             if(JSON.parse(prompt).situation==='通信失敗' || JSON.parse(prompt).response==='通信失敗')throw new BedrockRequestError()
+            if(JSON.parse(prompt).situation==='全て0')return JSON.stringify({safetyFirst:false,assertive:0,aggressive:0,nonAssertive:0,feedback:'評価',suggestion:'改善例'})
+            if(JSON.parse(prompt).situation==='合計99')return JSON.stringify({safetyFirst:false,assertive:33,aggressive:33,nonAssertive:33,feedback:'評価',suggestion:'改善例'})
             if(JSON.parse(prompt).situation==='危険')return JSON.stringify({safetyFirst:true})
             if(JSON.parse(prompt).situation==='情報不足')return JSON.stringify({insufficient:true,feedback:'判断保留',suggestion:'具体的には？'})
             return JSON.stringify({safetyFirst:false,assertive:60,aggressive:25,nonAssertive:15,feedback:'評価',suggestion:'改善例'})
@@ -125,16 +127,27 @@ module.exports = (test,expect,{build,PGlite,backend,fs,load})=>{
     }
     expect((await api.read('/analysis/usage')).remainingCount).toBe(9)
   })
+  isolated('一時DB・合計99の得点を割合に変換して履歴に保存する',async({api})=>{
+    await api.register()
+    const response=await api.submit('合計99')
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({assertive:34,aggressive:33,nonAssertive:33})
+    expect((await api.read('/records/trend')).records).toMatchObject([
+      {assertiveScore:34,aggressiveScore:33,nonAssertiveScore:33}
+    ])
+    expect((await api.read('/analysis/usage')).remainingCount).toBe(9)
+  })
+
   isolated('一時DB・判断保留時は利用枠だけを消費して履歴を保存しない',async({api})=>{
     await api.register()
-    for(const situation of ['危険','情報不足']){
+    for(const situation of ['危険','情報不足','全て0']){
       const response=await api.submit(situation)
       expect(response.status).toBe(422)
       const data=await response.json()
       expect(data).not.toHaveProperty('assertive')
       expect(data.suggestion).toBeTruthy()
     }
-    expect((await api.read('/analysis/usage')).remainingCount).toBe(8)
+    expect((await api.read('/analysis/usage')).remainingCount).toBe(7)
     expect((await api.read('/records/trend')).records).toHaveLength(0)
   })
 
