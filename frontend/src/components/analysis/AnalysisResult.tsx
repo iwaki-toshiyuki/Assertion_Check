@@ -16,6 +16,9 @@ export function AnalysisResult({ result }: AnalysisResultProps) {
   return (
     <section className="mt-8 rounded-2xl bg-white p-5 shadow-sm sm:p-8">
       <h2 className="mb-4 text-xl font-bold text-gray-800">分析結果</h2>
+      <p className="mb-4 text-sm leading-relaxed text-gray-700">
+        本分析結果はAIによる参考評価であり、利用者の人格や能力を判定するものではありません。
+      </p>
 
       {/* 3つの割合の横棒グラフ。数値は文字でも表示するため、棒は読み上げの対象外にする。 */}
       <ul className="space-y-4">

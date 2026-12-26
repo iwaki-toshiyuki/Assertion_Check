@@ -147,6 +147,14 @@ export default function NewAnalysisPage() {
         return;
       }
 
+      // 判断材料が足りない場合は入力を残し、その場で追記できるようにする。
+      if (apiResponse.status === 422) {
+        const { feedback, suggestion } = await apiResponse.json();
+        setRemainingCount((count) => count === null ? null : Math.max(0, count - 1));
+        setErrorMessage(`${feedback} ${suggestion}（本日の分析回数に含まれます）`);
+        return;
+      }
+
       // その他のAPIエラーは従来どおり処理する
       if (!apiResponse.ok) {
         throw new Error("分析APIへのリクエストに失敗しました");
