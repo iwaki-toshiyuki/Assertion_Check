@@ -116,6 +116,11 @@ analysis.post("/", async (c) => {
       },
     );
 
+    // 推移に仮の割合を混ぜない。Bedrockの呼び出しは完了したので利用回数に含める。
+    if ("insufficient" in analysisResult || "safetyFirst" in analysisResult) {
+      return c.json(analysisResult, 422);
+    }
+
     // 分析内容と分析結果をPostgreSQLに保存し、保存したレコードIDを取得する
     const { recordId } = await saveAnalysis({
       userId: user.id,

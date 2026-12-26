@@ -55,6 +55,9 @@ export function AnalysisTrend() {
   return (
     <section className="mb-8 lg:sticky lg:top-8 lg:mb-0 lg:w-1/2 lg:shrink-0">
       <h2 className="mb-4 text-xl font-bold text-gray-800">分析結果の推移</h2>
+      <p className="mb-4 text-sm leading-relaxed text-gray-700">
+        AIの分析基準は更新されることがあります。過去との割合の差には、基準の違いも影響します。
+      </p>
 
       {hasError ? (
         <p role="alert" className="rounded-xl bg-white p-6 text-center text-red-700">

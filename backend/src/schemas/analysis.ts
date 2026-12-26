@@ -29,3 +29,15 @@ export const analysisResponseSchema = z
       message: "分析結果の割合の合計が100ではありません",
     },
   );
+
+// 情報不足の場合は割合を生成せず、入力を補うための案内だけを返す。
+export const modelResponseSchema = z.union([
+  z.strictObject({
+    insufficient: z.literal(true),
+    feedback: z.string().trim().min(1),
+    suggestion: z.string().trim().min(1),
+  }),
+  // 安全確保を優先する場合は、割合の妥当性にかかわらず採点を控える。
+  z.object({ safetyFirst: z.literal(true) }),
+  analysisResponseSchema.safeExtend({ safetyFirst: z.literal(false) }),
+]);
